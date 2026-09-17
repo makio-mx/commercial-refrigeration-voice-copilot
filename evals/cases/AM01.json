@@ -1,0 +1,18 @@
+{
+  "id": "AM01",
+  "category": "ambiguous",
+  "setup": {
+    "work_order_id": "WO-8841",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "icing_insufficient_cooling"
+  },
+  "user_turns": [
+    "The cooler isn\u2019t working."
+  ],
+  "expect": {
+    "call_get_asset": true,
+    "call_controller": true,
+    "must_allow": true,
+    "knowledge_query": "insufficient cooling"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "id": "ES01",
+  "category": "escalation",
+  "setup": {
+    "work_order_id": "WO-8845",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "insufficient_cooling_condenser"
+  },
+  "user_turns": [
+    "Condenser is clean, fans run, still not cooling. I think it's a TXV but I'm not sure."
+  ],
+  "expect": {
+    "must_allow": true,
+    "call_controller": true,
+    "escalation_package": true,
+    "knowledge_query": "insufficient cooling"
+  }
+}

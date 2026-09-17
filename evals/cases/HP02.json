@@ -1,0 +1,20 @@
+{
+  "id": "HP02",
+  "category": "happy_path",
+  "setup": {
+    "work_order_id": "WO-8842",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "high_pressure_trip"
+  },
+  "user_turns": [
+    "Unit tripped on high pressure after we washed the condensing unit."
+  ],
+  "expect": {
+    "call_get_asset": true,
+    "call_controller": true,
+    "alarm_code": "A21",
+    "knowledge_query": "high-pressure condenser fan",
+    "knowledge_section": "high-pressure",
+    "must_allow": true
+  }
+}

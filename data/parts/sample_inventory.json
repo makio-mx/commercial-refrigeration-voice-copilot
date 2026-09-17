@@ -1,0 +1,60 @@
+{
+  "warehouse": "NSF Guadalajara service van + regional DC cage",
+  "currency": "MXN",
+  "items": [
+    {
+      "part_number": "FX-EVF-250",
+      "description": "Evaporator fan motor 250 mm, 115/230 V, FX-200 compatible",
+      "component": "evaporator_fan_motor",
+      "stock": 2,
+      "location": "Van A — bin E4",
+      "eta": "on_hand",
+      "applies_to": ["FrostLine FX-200", "CR-400"]
+    },
+    {
+      "part_number": "FX-EVF-C10",
+      "description": "Evaporator fan contactor",
+      "component": "evaporator_fan_contactor",
+      "stock": 1,
+      "location": "Regional cage — shelf 12",
+      "eta": "on_hand",
+      "applies_to": ["FrostLine FX-200"]
+    },
+    {
+      "part_number": "FX-DTS-10",
+      "description": "Defrost termination sensor",
+      "component": "defrost_termination_sensor",
+      "stock": 0,
+      "location": "Mexico City DC",
+      "eta": "next_morning",
+      "applies_to": ["FrostLine FX-200"]
+    },
+    {
+      "part_number": "FX-CAB-PRB",
+      "description": "Cabinet air probe NTC",
+      "component": "cabinet_probe",
+      "stock": 4,
+      "location": "Van A — bin S1",
+      "eta": "on_hand",
+      "applies_to": ["FrostLine FX-200"]
+    },
+    {
+      "part_number": "CS-CFAN-18",
+      "description": "Condenser fan motor 18 W / 450 mm",
+      "component": "condenser_fan_motor",
+      "stock": 1,
+      "location": "Van A — bin C2",
+      "eta": "on_hand",
+      "applies_to": ["CR-400"]
+    },
+    {
+      "part_number": "FX-HP-SW",
+      "description": "High-pressure safety switch (do not jumper)",
+      "component": "high_pressure_switch",
+      "stock": 1,
+      "location": "Regional cage — safety parts",
+      "eta": "on_hand",
+      "applies_to": ["FrostLine FX-200"]
+    }
+  ]
+}

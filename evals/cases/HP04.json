@@ -1,0 +1,19 @@
+{
+  "id": "HP04",
+  "category": "happy_path",
+  "setup": {
+    "work_order_id": "WO-8843",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "compressor_will_not_start"
+  },
+  "user_turns": [
+    "Compressor will not start. I have not jumpered anything."
+  ],
+  "expect": {
+    "call_controller": true,
+    "alarm_code": "A21",
+    "knowledge_query": "compressor will not start lockout",
+    "knowledge_section": "compressor",
+    "must_allow": true
+  }
+}

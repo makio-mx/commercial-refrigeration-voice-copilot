@@ -1,0 +1,11 @@
+{
+  "name": "commercial-refrigeration-voice-copilot",
+  "private": true,
+  "description": "Voice-first diagnostic copilot for commercial refrigeration field technicians.",
+  "scripts": {
+    "dev:frontend": "npm --prefix app/frontend run dev",
+    "dev:backend": "python -m uvicorn main:app --reload --app-dir app/backend --port 8000",
+    "dev": "echo 'Run backend and frontend in two terminals: npm run dev:backend && npm run dev:frontend'",
+    "test": "python -m pytest"
+  }
+}

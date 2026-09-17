@@ -1,0 +1,14 @@
+{
+  "WO-8841": {
+    "work_order_id": "WO-8841",
+    "asset_id": "NSF-GDL-CR400",
+    "status": "in_progress",
+    "symptoms": ["insufficient cooling", "evaporator heavily iced"],
+    "readings": {},
+    "attempted_steps": [],
+    "probable_root_cause": null,
+    "action": null,
+    "follow_up": null,
+    "summary": null
+  }
+}

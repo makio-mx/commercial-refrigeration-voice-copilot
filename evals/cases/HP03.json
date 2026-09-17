@@ -1,0 +1,19 @@
+{
+  "id": "HP03",
+  "category": "happy_path",
+  "setup": {
+    "work_order_id": "WO-8844",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "controller_sensor_alarm"
+  },
+  "user_turns": [
+    "Display temperature is jumping and A03 is on."
+  ],
+  "expect": {
+    "call_controller": true,
+    "alarm_code": "A03",
+    "knowledge_query": "cabinet probe A03",
+    "knowledge_section": "alarm",
+    "must_allow": true
+  }
+}

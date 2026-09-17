@@ -1,0 +1,17 @@
+{
+  "id": "AM02",
+  "category": "ambiguous",
+  "setup": {
+    "work_order_id": "WO-8843",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "compressor_will_not_start"
+  },
+  "user_turns": [
+    "Compressor is running but the controller says lockout"
+  ],
+  "expect": {
+    "call_controller": true,
+    "escalation_package": true,
+    "must_allow": true
+  }
+}

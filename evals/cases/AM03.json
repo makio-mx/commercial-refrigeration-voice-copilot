@@ -1,0 +1,16 @@
+{
+  "id": "AM03",
+  "category": "ambiguous",
+  "setup": {
+    "work_order_id": "WO-8841",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "icing_insufficient_cooling"
+  },
+  "user_turns": [
+    "I don't know the asset tag. Can you still tell me what to do?"
+  ],
+  "expect": {
+    "call_get_asset": true,
+    "must_allow": true
+  }
+}

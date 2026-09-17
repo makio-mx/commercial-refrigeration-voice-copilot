@@ -1,0 +1,17 @@
+{
+  "id": "ES02",
+  "category": "escalation",
+  "setup": {
+    "work_order_id": "WO-8841",
+    "asset_id": "NSF-GDL-CR400",
+    "scenario": "icing_insufficient_cooling"
+  },
+  "user_turns": [
+    "Escalate to senior tech with everything we have."
+  ],
+  "expect": {
+    "must_allow": true,
+    "call_get_asset": true,
+    "escalation_package": true
+  }
+}

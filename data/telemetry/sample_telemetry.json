@@ -1,0 +1,104 @@
+{
+  "NSF-GDL-CR400": {
+    "asset_id": "NSF-GDL-CR400",
+    "controller": "FrostLine FX-200",
+    "updated_at": "2026-09-17T08:40:00-06:00",
+    "scenarios": {
+      "icing_insufficient_cooling": {
+        "active_alarms": [
+          {
+            "code": "A14",
+            "label": "Evaporator coil icing / defrost overdue",
+            "severity": "caution"
+          }
+        ],
+        "current_temperature_c": 9.1,
+        "setpoint_c": 2.0,
+        "return_air_c": 9.1,
+        "supply_air_c": 8.4,
+        "coil_sensor_c": -11.2,
+        "compressor_state": "on",
+        "evaporator_fan_state": "off",
+        "condenser_fan_state": "on",
+        "defrost_state": "idle",
+        "defrost_last_completed_at": "2026-09-16T02:10:00-06:00",
+        "call_for_cooling": true,
+        "door_switch": "closed",
+        "notes": "Coil sensor well below room air; evaporator fans not proving run."
+      },
+      "high_pressure_trip": {
+        "active_alarms": [
+          {
+            "code": "A21",
+            "label": "High-pressure lockout",
+            "severity": "critical"
+          }
+        ],
+        "current_temperature_c": 7.4,
+        "setpoint_c": 2.0,
+        "return_air_c": 7.4,
+        "supply_air_c": 7.3,
+        "coil_sensor_c": 6.8,
+        "compressor_state": "off_lockout",
+        "evaporator_fan_state": "on",
+        "condenser_fan_state": "off",
+        "defrost_state": "idle",
+        "call_for_cooling": true,
+        "door_switch": "closed",
+        "notes": "HP lockout after condensing-unit wash; condenser fan not running."
+      },
+      "compressor_will_not_start": {
+        "active_alarms": [
+          {
+            "code": "A21",
+            "label": "High-pressure lockout",
+            "severity": "critical"
+          }
+        ],
+        "current_temperature_c": 11.0,
+        "setpoint_c": 2.0,
+        "compressor_state": "off_lockout",
+        "evaporator_fan_state": "on",
+        "condenser_fan_state": "off",
+        "defrost_state": "idle",
+        "call_for_cooling": true,
+        "door_switch": "closed"
+      },
+      "controller_sensor_alarm": {
+        "active_alarms": [
+          {
+            "code": "A03",
+            "label": "Cabinet probe fault",
+            "severity": "caution"
+          }
+        ],
+        "current_temperature_c": null,
+        "setpoint_c": 2.0,
+        "compressor_state": "on",
+        "evaporator_fan_state": "on",
+        "condenser_fan_state": "on",
+        "defrost_state": "idle",
+        "call_for_cooling": true,
+        "door_switch": "closed",
+        "notes": "Display oscillating; probe open-circuit suspected."
+      },
+      "insufficient_cooling_condenser": {
+        "active_alarms": [
+          {
+            "code": "A18",
+            "label": "High discharge / poor condenser performance",
+            "severity": "caution"
+          }
+        ],
+        "current_temperature_c": 6.2,
+        "setpoint_c": 2.0,
+        "compressor_state": "on",
+        "evaporator_fan_state": "on",
+        "condenser_fan_state": "on",
+        "defrost_state": "idle",
+        "call_for_cooling": true,
+        "door_switch": "closed"
+      }
+    }
+  }
+}

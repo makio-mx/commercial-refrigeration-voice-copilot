@@ -1,0 +1,82 @@
+{
+  "assets": [
+    {
+      "asset_id": "NSF-GDL-CR400",
+      "customer": "NorthStar Foods",
+      "site": "Guadalajara Distribution Center",
+      "site_id": "NSF-GDL",
+      "area": "Outbound staging — Cold Room 2",
+      "manufacturer": "ColdSpan",
+      "model": "CR-400 Walk-In Cooler",
+      "equipment_family": "medium_temp_walk_in",
+      "controller": "FrostLine FX-200",
+      "controller_family": "FrostLine FX-200",
+      "firmware": "2.4.1",
+      "refrigerant": "R-448A",
+      "application": "medium_temperature",
+      "setpoint_c": 2.0,
+      "setpoint_band_c": 1.0,
+      "capacity_kw": 12.5,
+      "install_date": "2022-03-14",
+      "serial": "CS-CR400-88421",
+      "supported": true
+    }
+  ],
+  "work_orders": [
+    {
+      "work_order_id": "WO-8841",
+      "asset_id": "NSF-GDL-CR400",
+      "status": "in_progress",
+      "priority": "urgent",
+      "assigned_technician": "Luis Mendoza",
+      "opened_at": "2026-09-17T08:12:00-06:00",
+      "symptom_intake": "Cold room not holding temperature. Product staging delayed.",
+      "customer_impact": "Outbound perishable staging at risk of temperature abuse.",
+      "scenario": "icing_insufficient_cooling"
+    },
+    {
+      "work_order_id": "WO-8842",
+      "asset_id": "NSF-GDL-CR400",
+      "status": "queued",
+      "priority": "urgent",
+      "assigned_technician": "Luis Mendoza",
+      "opened_at": "2026-09-10T04:40:00-06:00",
+      "symptom_intake": "Unit off on high-pressure alarm after condensing unit wash.",
+      "customer_impact": "Room drifting above 6°C.",
+      "scenario": "high_pressure_trip"
+    },
+    {
+      "work_order_id": "WO-8843",
+      "asset_id": "NSF-GDL-CR400",
+      "status": "queued",
+      "priority": "high",
+      "assigned_technician": "Luis Mendoza",
+      "opened_at": "2026-09-05T21:05:00-06:00",
+      "symptom_intake": "Compressor will not start. No cooling.",
+      "customer_impact": "Room at 11°C overnight.",
+      "scenario": "compressor_will_not_start"
+    },
+    {
+      "work_order_id": "WO-8844",
+      "asset_id": "NSF-GDL-CR400",
+      "status": "queued",
+      "priority": "high",
+      "assigned_technician": "Luis Mendoza",
+      "opened_at": "2026-08-28T13:18:00-06:00",
+      "symptom_intake": "Controller showing probe alarm. Display temperature jumps.",
+      "customer_impact": "Unreliable temperature reading at the door.",
+      "scenario": "controller_sensor_alarm"
+    },
+    {
+      "work_order_id": "WO-8845",
+      "asset_id": "NSF-GDL-CR400",
+      "status": "queued",
+      "priority": "urgent",
+      "assigned_technician": "Luis Mendoza",
+      "opened_at": "2026-08-20T16:02:00-06:00",
+      "symptom_intake": "Insufficient cooling, no ice, condenser noisy.",
+      "customer_impact": "Pull-down after receiving taking twice as long.",
+      "scenario": "insufficient_cooling_condenser"
+    }
+  ]
+}
