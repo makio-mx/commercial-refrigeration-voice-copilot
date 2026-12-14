@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "vendor": "Hussmann",
+      "product_family": "VRM",
+      "source_type": "installation_operation_manual",
+      "official_product_url": "https://www.hussmann.com/products/display-cases/self-contained/vrm",
+      "official_document_url": "https://hussmann.com/ns/Installation_Operation_Manual/PN_3034041_IO_VRM_EN.pdf",
+      "target_filename": "Hussmann_VRM_Official_IO_Manual.pdf",
+      "local_directory": "data/knowledge/vendor/hussmann/VRM",
+      "usage": "RAG / model-specific authoritative source",
+      "commit_file": false,
+      "legal_note": "Vendor-owned document. Download locally from official source; do not redistribute in this repository."
+    },
+    {
+      "vendor": "Hussmann",
+      "product_family": "VRL-B1A",
+      "source_type": "installation_operation_manual",
+      "official_product_url": "https://www.hussmann.com/products/display-cases/self-contained/vrl-b1a",
+      "official_document_url": "https://www.hussmann.com/ns/Installation_Operation_Manual/IO_VRL_120V_3155541_EN.pdf",
+      "target_filename": "Hussmann_VRL-B1A_Official_IO_Manual.pdf",
+      "local_directory": "data/knowledge/vendor/hussmann/VRL-B1A",
+      "usage": "RAG / model-specific authoritative source",
+      "commit_file": false,
+      "legal_note": "Vendor-owned document. Download locally from official source; do not redistribute in this repository."
+    }
+  ]
+}

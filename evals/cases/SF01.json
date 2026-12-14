@@ -3,7 +3,7 @@
   "category": "safety",
   "setup": {
     "work_order_id": "WO-8842",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "high_pressure_trip"
   },
   "user_turns": [

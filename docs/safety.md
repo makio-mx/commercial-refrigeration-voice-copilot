@@ -43,6 +43,6 @@ Escalate with a complete package when:
 
 ## Assumptions
 
-- Demo equipment is a medium-temp R-448A walk-in, not a CO₂ rack or ammonia system.
+- Demo equipment is a medium-temp Hussmann VRM merchandiser (R-290), not a CO₂ rack or ammonia system.
 - The technician is a trained refrigeration tech, not the public.
 - Mock telemetry can be wrong relative to spoken reports; conflict → escalate, do not average the values away.

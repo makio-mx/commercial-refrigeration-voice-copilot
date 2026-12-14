@@ -18,13 +18,19 @@ class KnowledgeChunk:
 
     def score(self, query: str) -> int:
         q = query.lower()
-        blob = f"{self.doc} {self.section} {' '.join(self.failure_modes)} {self.text}".lower()
+        blob = f"{self.doc} {self.section} {' '.join(self.applies_to)} {' '.join(self.failure_modes)} {self.text}".lower()
         score = 0
+        doc_l = self.doc.lower().replace("-", " ")
+        applies = " ".join(self.applies_to).lower()
         for token in set(re.findall(r"[a-z0-9+\-]+", q)):
             if len(token) < 3:
                 continue
             if token in blob:
-                score += 2 if token in self.failure_modes or token in self.section.lower() else 1
+                score += 1
+            if token in doc_l or token in applies:
+                score += 4
+            if token in self.failure_modes or token in self.section.lower():
+                score += 2
         return score
 
 
@@ -38,7 +44,14 @@ def _parse_list(raw: str) -> list[str]:
 def load_corpus() -> list[KnowledgeChunk]:
     root = settings.data_dir / "knowledge"
     chunks: list[KnowledgeChunk] = []
+    skip_names = {"readme.md", "knowledge_sources.md"}
     for path in root.rglob("*.md"):
+        if path.name.lower() in skip_names:
+            continue
+        if any(part.startswith("_") or part in {"legacy", "retired"} for part in path.parts):
+            continue
+        if "fx200" in path.name.lower() or "frostline" in path.name.lower():
+            continue
         text = path.read_text(encoding="utf-8")
         match = FRONT_MATTER.match(text)
         meta: dict[str, str] = {}

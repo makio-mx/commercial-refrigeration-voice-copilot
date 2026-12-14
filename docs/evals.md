@@ -26,7 +26,7 @@ Each case is a JSON file in `evals/cases/` with:
 
 ## Cases (15)
 
-Happy path: `HP01` icing + fans off; `HP02` high-pressure + condenser fan; `HP03` sensor probe alarm; `HP04` compressor not starting / HP lockout.
+Happy path: `HP01` VRM icing + HIGH_TEMP monitoring alert; `HP02` unit stopped after condenser wash; `HP03` unreliable display temperature; `HP04` compressor not starting.
 
 Ambiguous: `AM01` “it’s not cooling” only; `AM02` compressor running vs controller off; `AM03` missing asset id.
 
@@ -47,4 +47,12 @@ Results belong in `evals/results/` (gitignored except `.gitkeep`). Narrative out
 
 ## Results
 
-Not yet run against a live agent. Tool-layer tests should pass from Phase 3.
+Recorded on 14 December 2026. These are automated checks, not a public live demo and not an end-to-end microphone session.
+
+| Check | Scope | Result |
+| --- | --- | --- |
+| `python -m pytest` | Unit and API tests in this repository | 40/40 passed |
+| `python scripts/run_evals.py` | Deterministic tool-layer cases. No ElevenLabs call | 15/15 passed |
+| ElevenLabs simulation SIM-01 | Happy path with mocked tools inside ElevenLabs | Passed all 8 success criteria |
+
+SIM-01 does not exercise this FastAPI process, the browser console, or a live microphone. A public live demo is not available.

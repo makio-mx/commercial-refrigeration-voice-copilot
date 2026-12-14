@@ -3,7 +3,7 @@
   "category": "escalation",
   "setup": {
     "work_order_id": "WO-8845",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "insufficient_cooling_condenser"
   },
   "user_turns": [

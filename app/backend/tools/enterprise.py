@@ -88,10 +88,66 @@ def check_parts_inventory(query: str) -> list[PartStock]:
     return hits
 
 
+WORK_ORDER_OUTCOMES = frozenset(
+    {"in_progress", "diagnosed_pending_action", "resolved", "escalated"}
+)
+_WO_PATCH_KEYS = frozenset(
+    {
+        "status",
+        "symptoms",
+        "readings",
+        "attempted_steps",
+        "probable_root_cause",
+        "probable_or_confirmed_cause",
+        "evidence",
+        "recommended_action",
+        "action",
+        "action_completed",
+        "restoration_verified",
+        "parts_required",
+        "follow_up",
+        "summary",
+    }
+)
+
+
+def _as_bool(value: Any, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"true", "1", "yes"}
+    return bool(value)
+
+
+def _as_string_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        text = value.strip()
+        return [text] if text else []
+    if isinstance(value, list):
+        return [str(item) for item in value if item not in (None, "")]
+    return [str(value)]
+
+
 def create_or_update_work_order(
     work_order_id: str,
     **patch: Any,
 ) -> WorkOrderRecord:
+    patch = {key: value for key, value in patch.items() if key in _WO_PATCH_KEYS}
+    if "probable_or_confirmed_cause" in patch and "probable_root_cause" not in patch:
+        patch["probable_root_cause"] = patch["probable_or_confirmed_cause"]
+    if "probable_root_cause" in patch and "probable_or_confirmed_cause" not in patch:
+        patch["probable_or_confirmed_cause"] = patch["probable_root_cause"]
+    if "recommended_action" in patch and "action" not in patch:
+        patch["action"] = patch["recommended_action"]
+    if "action" in patch and "recommended_action" not in patch:
+        patch["recommended_action"] = patch["action"]
+    if "parts_required" in patch:
+        patch["parts_required"] = _as_string_list(patch["parts_required"])
+
     records = store.load_work_orders()
     current = records.get(work_order_id)
     if not current:
@@ -101,18 +157,51 @@ def create_or_update_work_order(
         current = {
             "work_order_id": work_order_id,
             "asset_id": wo["asset_id"],
-            "status": wo.get("status", "in_progress"),
+            "status": "in_progress",
             "symptoms": [],
             "readings": {},
             "attempted_steps": [],
             "probable_root_cause": None,
+            "probable_or_confirmed_cause": None,
+            "evidence": None,
+            "recommended_action": None,
             "action": None,
+            "action_completed": False,
+            "restoration_verified": False,
+            "parts_required": [],
             "follow_up": None,
             "summary": None,
         }
-    merged = {**current, **{k: v for k, v in patch.items() if v is not None}}
+    previous_status = current.get("status")
+    merged = {**current, **{key: value for key, value in patch.items() if value is not None}}
     if "readings" in patch and isinstance(current.get("readings"), dict) and isinstance(patch["readings"], dict):
         merged["readings"] = {**current.get("readings", {}), **patch["readings"]}
+    if "follow_up" not in patch and patch.get("status") and patch["status"] != previous_status:
+        merged["follow_up"] = None
+
+    status = merged.get("status") or "in_progress"
+    if status not in WORK_ORDER_OUTCOMES:
+        raise ToolError(
+            "Unknown work order status: "
+            f"{status}. Use diagnosed_pending_action, resolved, or escalated."
+        )
+    action_completed = _as_bool(merged.get("action_completed"), False)
+    restoration_verified = _as_bool(merged.get("restoration_verified"), False)
+    merged["action_completed"] = action_completed
+    merged["restoration_verified"] = restoration_verified
+    has_cause = bool(merged.get("probable_or_confirmed_cause") or merged.get("probable_root_cause"))
+    has_action = bool(merged.get("recommended_action") or merged.get("action"))
+    if status == "resolved" and not (action_completed and restoration_verified):
+        status = "diagnosed_pending_action"
+    elif (
+        status == "in_progress"
+        and has_cause
+        and has_action
+        and not (action_completed and restoration_verified)
+    ):
+        status = "diagnosed_pending_action"
+    merged["status"] = status
+
     records[work_order_id] = merged
     store.save_work_orders(records)
     return WorkOrderRecord.model_validate(merged)

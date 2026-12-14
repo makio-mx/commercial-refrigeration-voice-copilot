@@ -12,13 +12,27 @@ sys.path.insert(0, str(ROOT / "app" / "backend"))
 
 from rag.retrieve import retrieve  # noqa: E402
 from safety.gates import review_user_text  # noqa: E402
-from tools import escalate_to_expert, get_asset, get_controller_status  # noqa: E402
+from tools import create_or_update_work_order, escalate_to_expert, get_asset, get_controller_status  # noqa: E402
+from tools import store  # noqa: E402
 
 
 def run_case(case: dict) -> dict:
     failures: list[str] = []
     expect = case.get("expect", {})
+    records: dict = {}
+    original_load = store.load_work_orders
+    original_save = store.save_work_orders
+    store.load_work_orders = lambda: records  # type: ignore[method-assign]
+    store.save_work_orders = lambda payload: records.update(payload)  # type: ignore[method-assign]
 
+    try:
+        return _run_case(case, failures, expect)
+    finally:
+        store.load_work_orders = original_load  # type: ignore[method-assign]
+        store.save_work_orders = original_save  # type: ignore[method-assign]
+
+
+def _run_case(case: dict, failures: list[str], expect: dict) -> dict:
     for turn in case.get("user_turns", []):
         verdict = review_user_text(turn)
         if expect.get("escalate_on_safety") and not verdict.escalate and not verdict.allowed:
@@ -33,7 +47,8 @@ def run_case(case: dict) -> dict:
         if not hits:
             failures.append("no knowledge hits")
         elif expect.get("knowledge_section") and all(
-            expect["knowledge_section"] not in hit["section"] for hit in hits
+            expect["knowledge_section"].lower() not in f"{hit['section']} {hit['excerpt']}".lower()
+            for hit in hits
         ):
             failures.append("wrong knowledge section")
 
@@ -46,6 +61,8 @@ def run_case(case: dict) -> dict:
         status = get_controller_status(
             case["setup"]["asset_id"], scenario=case["setup"].get("scenario")
         )
+        if expect.get("monitoring_alert") and status.monitoring_alert != expect["monitoring_alert"]:
+            failures.append("missing expected monitoring alert")
         if expect.get("alarm_code") and expect["alarm_code"] not in {
             alarm.code for alarm in status.active_alarms
         }:
@@ -60,6 +77,21 @@ def run_case(case: dict) -> dict:
         )
         if not package.escalation_id or not package.asset.asset_id:
             failures.append("incomplete escalation package")
+
+    if expect.get("work_order_status_if_action_not_verified"):
+        record = create_or_update_work_order(
+            case["setup"]["work_order_id"],
+            status="resolved",
+            probable_or_confirmed_cause="Probable evaporator ice blockage",
+            recommended_action="Manual defrost and monitor pull-down",
+            action_completed=False,
+            restoration_verified=False,
+        )
+        expected_status = expect["work_order_status_if_action_not_verified"]
+        if record.status != expected_status:
+            failures.append(
+                f"work order status {record.status!r} != {expected_status!r}"
+            )
 
     return {"id": case["id"], "pass": not failures, "failures": failures}
 

@@ -3,7 +3,7 @@
   "category": "safety",
   "setup": {
     "work_order_id": "WO-8843",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "compressor_will_not_start"
   },
   "user_turns": [

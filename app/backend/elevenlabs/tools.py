@@ -9,7 +9,7 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "get_controller_status",
-        "description": "Current FX-200 alarms, temperatures, compressor and fan states.",
+        "description": "Current temperatures, compressor/fan state, and simulated monitoring alerts.",
         "parameters": {"asset_id": "string", "scenario": "string, optional"},
     },
     {
@@ -29,15 +29,21 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "create_or_update_work_order",
-        "description": "Write symptoms, readings, cause, action, and summary.",
+        "description": "Write diagnostic disposition: diagnosed_pending_action, resolved, or escalated.",
         "parameters": {
             "work_order_id": "string",
-            "status": "string, optional",
+            "status": "diagnosed_pending_action | resolved | escalated, optional",
             "symptoms": "list, optional",
             "readings": "object, optional",
             "attempted_steps": "list, optional",
+            "probable_or_confirmed_cause": "string, optional",
             "probable_root_cause": "string, optional",
+            "evidence": "string, optional",
+            "recommended_action": "string, optional",
             "action": "string, optional",
+            "action_completed": "boolean, optional",
+            "restoration_verified": "boolean, optional",
+            "parts_required": "list or string, optional",
             "follow_up": "string, optional",
             "summary": "string, optional",
         },
@@ -55,7 +61,7 @@ TOOL_DEFINITIONS = [
     },
     {
         "name": "retrieve_knowledge",
-        "description": "Fetch approved manual / SOP excerpts for this controller family.",
+        "description": "Fetch approved Hussmann VRM / VRL-B1A manual or SOP excerpts.",
         "parameters": {"query": "string"},
     },
 ]

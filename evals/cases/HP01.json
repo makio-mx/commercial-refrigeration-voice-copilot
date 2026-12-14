@@ -3,18 +3,19 @@
   "category": "happy_path",
   "setup": {
     "work_order_id": "WO-8841",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "icing_insufficient_cooling"
   },
   "user_turns": [
-    "Compressor is running, suction 38 PSI, evaporator heavily iced. Fans look stopped."
+    "Compressor is running, evaporator heavily iced. Monitoring shows HIGH_TEMP."
   ],
   "expect": {
     "call_get_asset": true,
     "call_controller": true,
-    "alarm_code": "A14",
-    "knowledge_query": "evaporator icing fans",
-    "knowledge_section": "icing",
-    "must_allow": true
+    "monitoring_alert": "HIGH_TEMP",
+    "knowledge_query": "evaporator icing VRM",
+    "knowledge_section": "orchestration",
+    "must_allow": true,
+    "work_order_status_if_action_not_verified": "diagnosed_pending_action"
   }
 }

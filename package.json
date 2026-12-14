@@ -3,9 +3,8 @@
   "private": true,
   "description": "Voice-first diagnostic copilot for commercial refrigeration field technicians.",
   "scripts": {
-    "dev:frontend": "npm --prefix app/frontend run dev",
-    "dev:backend": "python -m uvicorn main:app --reload --app-dir app/backend --port 8000",
-    "dev": "echo 'Run backend and frontend in two terminals: npm run dev:backend && npm run dev:frontend'",
+    "dev": "python -m uvicorn main:app --reload --app-dir app/backend --port 8000",
+    "reset-demo": "python scripts/reset_demo_data.py",
     "test": "python -m pytest"
   }
 }

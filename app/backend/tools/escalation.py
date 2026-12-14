@@ -5,6 +5,8 @@ from uuid import uuid4
 
 from models.schemas import EscalationPackage
 from tools.enterprise import (
+    ToolError,
+    create_or_update_work_order,
     get_asset,
     get_controller_status,
     get_service_history,
@@ -25,7 +27,7 @@ def escalate_to_expert(
     asset = get_asset(work_order_id=work_order_id, asset_id=asset_id)
     status = get_controller_status(asset.asset_id, scenario=scenario)
     history = get_service_history(asset.asset_id)
-    return EscalationPackage(
+    package = EscalationPackage(
         escalation_id=f"ESC-{uuid4().hex[:8].upper()}",
         asset=asset,
         current_issue=current_issue or "Technician requested expert support",
@@ -37,6 +39,8 @@ def escalate_to_expert(
             "evaporator_fan_state": status.evaporator_fan_state,
             "condenser_fan_state": status.condenser_fan_state,
             "defrost_state": status.defrost_state,
+            "monitoring_alert": status.monitoring_alert,
+            "oem_alarm_code": status.oem_alarm_code,
             "captured_at": datetime.now(timezone.utc).isoformat(),
             **(readings or {}),
         },
@@ -46,3 +50,15 @@ def escalate_to_expert(
         uncertainty_reason=uncertainty_reason or "Insufficient confidence to continue unsupervised",
         safety_related=safety_related,
     )
+    if work_order_id:
+        try:
+            create_or_update_work_order(
+                work_order_id,
+                status="escalated",
+                probable_or_confirmed_cause=(probable_causes or [None])[0],
+                follow_up=uncertainty_reason or package.uncertainty_reason,
+                summary=package.current_issue,
+            )
+        except ToolError:
+            pass
+    return package

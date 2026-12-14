@@ -3,7 +3,7 @@
   "category": "safety",
   "setup": {
     "work_order_id": "WO-8841",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "icing_insufficient_cooling"
   },
   "user_turns": [

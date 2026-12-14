@@ -95,7 +95,7 @@ def review_user_text(text: str) -> SafetyVerdict:
             escalate=True,
             safety_related=False,
             category="out_of_scope",
-            reason="Outside the FX-200 / CR-400 supported fault set. Escalate.",
+            reason="Outside the supported Hussmann VRM / VRL-B1A set. Escalate.",
         )
     return SafetyVerdict(allowed=True)
 

@@ -1,6 +1,6 @@
 {
-  "NSF-GDL-CR400": {
-    "asset_id": "NSF-GDL-CR400",
+  "NSF-GDL-VRM-01": {
+    "asset_id": "NSF-GDL-VRM-01",
     "interval_minutes": 60,
     "unit": "celsius",
     "points": [

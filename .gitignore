@@ -20,8 +20,8 @@ build/
 
 # Node
 node_modules/
-app/frontend/dist/
-app/frontend/.vite/
+docs/legacy/react-console/dist/
+docs/legacy/react-console/.vite/
 
 # OS / editor
 .DS_Store
@@ -33,6 +33,13 @@ app/frontend/.vite/
 evals/results/*.json
 !evals/results/.gitkeep
 
-# Logs
-*.log
-logs/
+# Vendor-owned manuals — download locally, do not redistribute
+data/knowledge/vendor/**/*.pdf
+data/knowledge/vendor/**/*.docx
+data/knowledge/vendor/**/download_metadata.json
+
+# Mutable demo state written by create_or_update_work_order / escalate_to_expert
+data/work_orders/runtime_work_orders.json
+
+# Conversation session logs (conversationId, tool payloads)
+data/conversations/*.jsonl

@@ -4,8 +4,8 @@ Hypotheses for a first pilot. Not claimed results.
 
 ## Pilot scope
 
-- One customer site pattern: distribution-center walk-in cooler
-- One controller family: FrostLine FX-200
+- One customer site pattern: distribution-center grab-and-go merchandiser
+- One equipment family: Hussmann VRM (VRL-B1A secondary)
 - Five failure modes
 - 3–10 technicians
 - Mocked or CSV-fed work orders and telemetry at first
@@ -39,4 +39,4 @@ No live writes to controllers.
 
 ## Expansion
 
-Only after evals stay green: more FX-200 faults → additional walk-in models → rack systems → real monitoring. Spanish-first field language is an early expansion, not a blocker for the English portfolio demo.
+Only after evals stay green: more VRM faults → VRL-B1A live cases → additional families → real monitoring. Spanish-first field language is an early expansion, not a blocker for the English portfolio demo.

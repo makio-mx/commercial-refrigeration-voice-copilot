@@ -6,9 +6,10 @@ The MVP is a voice technician console talking to an ElevenLabs Conversational AI
 
 ```mermaid
 flowchart TD
-  tech[Technician console] -->|mic / speaker| el[ElevenLabs ConvAI]
-  tech -->|session poll| api[FastAPI]
-  el -->|tool webhooks| api
+  tech[Technician console app/web] -->|mic / speaker WebSocket| el[ElevenLabs ConvAI]
+  tech -->|signed URL and session| api[FastAPI]
+  el -->|client tool call in the browser| tech
+  tech -->|POST /api/tools| api
   api --> safety[Safety gates]
   api --> rag[Approved knowledge]
   api --> tools[Mocked enterprise tools]
@@ -19,9 +20,9 @@ flowchart TD
 
 ## Frontend
 
-`app/frontend` — Vite, React, TypeScript.
+`app/web` — FastAPI-served HTML/JS technician console. This is the only frontend the demo runs. An early React/Vite stub is archived under `docs/legacy/react-console` and is not part of setup.
 
-Primary screen is a mobile-first technician console: work order, site, asset, controller, live temperature vs setpoint, active alarm, current step, collected readings, voice state, and actions (start/stop, repeat, pause, correct reading, escalate, resolved).
+Primary screen: work order, site, Hussmann VRM asset, temperature vs setpoint, simulated monitoring alert, technician observation, current step, collected readings, voice state, and actions (start/end, escalate, resolved).
 
 ## Backend
 
@@ -44,7 +45,7 @@ Voice is a core capability, not TTS decoration.
 - Short troubleshooting turns
 - Explicit pronunciation of numbers, units, and model IDs
 
-Agent configuration lives in `app/backend/elevenlabs/` so the rest of the app does not depend on vendor types.
+The repository implements the signed-URL session, client-tool handlers, and the system-prompt text. The live agent's voice, LLM, and workflow graph are configured in the ElevenLabs dashboard and are not reproduced by `scripts/provision_elevenlabs_agent.py`. That script only creates a new starter agent from `app/backend/elevenlabs/agent_config.py`.
 
 ## RAG
 
@@ -65,11 +66,10 @@ Code-level refusal for bypass, live control, and refrigerant-handling instructio
 
 ## Data flow for the main demo
 
-1. UI loads `WO-8841` and displays NorthStar / CR-400 / 9°C vs 2°C.
+1. UI loads `WO-8841` and displays NorthStar / Hussmann VRM / 9.1°C vs 2.0°C / HIGH_TEMP.
 2. Voice session starts; agent calls `get_asset` + `get_controller_status`.
-3. Technician reports compressor running, 38 PSI suction, heavy ice.
-4. RAG returns the icing SOP; agent asks if evaporator fans are running.
-5. Branch: fans down → fan/motor/contactor path; fans up → defrost / drain / termination-sensor path.
-6. Optional `check_parts_inventory`.
-7. `create_or_update_work_order` or `escalate_to_expert`.
-8. UI shows updated readings, step, and summary.
+3. Technician reports compressor running, evaporator fans running, heavy ice.
+4. RAG returns approved VRM / playbook guidance; agent asks one next safe observation.
+5. Optional `check_parts_inventory` against simulated demo stock.
+6. `create_or_update_work_order` or `escalate_to_expert`.
+7. UI shows updated readings, step, and summary.

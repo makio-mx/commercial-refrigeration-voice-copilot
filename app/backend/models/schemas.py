@@ -20,6 +20,7 @@ class Asset(BaseModel):
     manufacturer: str
     model: str
     equipment_family: str
+    equipment_type: str | None = None
     controller: str
     controller_family: str
     firmware: str | None = None
@@ -42,6 +43,7 @@ class WorkOrderRef(BaseModel):
     opened_at: str | None = None
     symptom_intake: str | None = None
     customer_impact: str | None = None
+    technician_observation: str | None = None
     scenario: str
 
 
@@ -51,6 +53,8 @@ class ControllerStatus(BaseModel):
     updated_at: str | None = None
     scenario: str
     active_alarms: list[Alarm] = Field(default_factory=list)
+    monitoring_alert: str | None = None
+    oem_alarm_code: str | None = None
     current_temperature_c: float | None = None
     setpoint_c: float | None = None
     return_air_c: float | None = None
@@ -102,12 +106,18 @@ class PartStock(BaseModel):
 class WorkOrderRecord(BaseModel):
     work_order_id: str
     asset_id: str
-    status: str
+    status: Literal["in_progress", "diagnosed_pending_action", "resolved", "escalated"] = "in_progress"
     symptoms: list[str] = Field(default_factory=list)
     readings: dict[str, Any] = Field(default_factory=dict)
     attempted_steps: list[str] = Field(default_factory=list)
     probable_root_cause: str | None = None
+    probable_or_confirmed_cause: str | None = None
+    evidence: str | list[str] | None = None
+    recommended_action: str | None = None
     action: str | None = None
+    action_completed: bool = False
+    restoration_verified: bool = False
+    parts_required: list[str] = Field(default_factory=list)
     follow_up: str | None = None
     summary: str | None = None
 

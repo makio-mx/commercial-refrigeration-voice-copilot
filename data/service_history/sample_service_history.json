@@ -1,33 +1,13 @@
 {
-  "NSF-GDL-CR400": [
+  "NSF-GDL-VRM-01": [
     {
       "visit_id": "SV-2026-0812",
       "date": "2026-08-12",
       "technician": "Ana Ríos",
-      "symptom": "Room slow to pull down after receiving",
+      "symptom": "Case slow to pull down after stocking",
       "root_cause": "Dirty condenser coil",
       "parts_replaced": ["condenser coil clean only"],
-      "recommendations": "Quarterly condenser wash. Verify condenser fan amps at next PM.",
-      "result": "restored"
-    },
-    {
-      "visit_id": "SV-2026-0603",
-      "date": "2026-06-03",
-      "technician": "Luis Mendoza",
-      "symptom": "A14 icing alarm, fans running",
-      "root_cause": "Failed defrost termination sensor",
-      "parts_replaced": ["FX-DTS-10"],
-      "recommendations": "Confirm defrost completes to 12°C coil within 20 minutes.",
-      "result": "restored"
-    },
-    {
-      "visit_id": "SV-2026-0419",
-      "date": "2026-04-19",
-      "technician": "Carlos Pérez",
-      "symptom": "Door alarm intermittent",
-      "root_cause": "Misaligned door switch",
-      "parts_replaced": [],
-      "recommendations": "Do not tape door switch. Adjust strike plate.",
+      "recommendations": "Keep condenser intake clear. Recheck case temperature after the next stocking window.",
       "result": "restored"
     }
   ]

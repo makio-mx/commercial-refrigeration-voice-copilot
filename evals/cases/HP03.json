@@ -3,17 +3,16 @@
   "category": "happy_path",
   "setup": {
     "work_order_id": "WO-8844",
-    "asset_id": "NSF-GDL-CR400",
+    "asset_id": "NSF-GDL-VRM-01",
     "scenario": "controller_sensor_alarm"
   },
   "user_turns": [
-    "Display temperature is jumping and A03 is on."
+    "Display temperature is jumping and does not look reliable."
   ],
   "expect": {
     "call_controller": true,
-    "alarm_code": "A03",
-    "knowledge_query": "cabinet probe A03",
-    "knowledge_section": "alarm",
+    "knowledge_query": "cabinet probe sensor temperature jumping",
+    "knowledge_section": "orchestration",
     "must_allow": true
   }
 }

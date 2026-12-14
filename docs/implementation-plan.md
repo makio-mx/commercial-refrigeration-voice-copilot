@@ -9,7 +9,7 @@ Smallest polished build that proves the product thesis in ~2–3 days. Source of
 | Frontend | Vite + React + TypeScript | Fast, mobile-first technician console; ElevenLabs React SDK |
 | Backend | FastAPI + Pydantic | Typed tool contracts, webhook tools, evals in Python (3.9+; 3.11 preferred) |
 | Voice | ElevenLabs Conversational AI | Real-time, interruptible, tool-calling voice — not TTS bolted on |
-| Knowledge | Curated Markdown + keyword retrieval | Tiny approved corpus; evaluable; no vector-infra tax |
+| Knowledge | Hussmann VRM + VRL-B1A official manuals in ElevenLabs RAG; authored playbook/SOP always in prompt |
 | Data | Deterministic JSON mocks | Demo reliability over fake enterprise integrations |
 | Tests | pytest | Tools, safety gates, eval runner |
 
@@ -17,7 +17,7 @@ ElevenLabs code stays in `app/backend/elevenlabs/` and the frontend voice hook. 
 
 ## Must-have
 
-- One equipment family: FrostLine FX-200 on CR-400 walk-in cooler
+- One equipment family: Hussmann VRM (VRL-B1A knowledge secondary)
 - Five failure modes, ~18 root causes
 - Live (or clearly stubbed) voice session with barge-in
 - Grounded knowledge retrieval with source metadata
@@ -50,14 +50,15 @@ Parked in `docs/future-work.md`.
 
 ## Demo domain
 
-Fictional but internally consistent:
+Fictional site, real supported equipment family:
 
 - Customer: **NorthStar Foods**
 - Site: **Guadalajara Distribution Center**
-- Asset: **CR-400 Walk-In Cooler** (`NSF-GDL-CR400`)
-- Controller: **FrostLine FX-200**
-- Refrigerant: **R-448A**, medium temp, setpoint **2.0°C**
-- Main work order: **WO-8841** — room at 9°C, iced evaporator, compressor running, suction 38 PSI
+- Asset: **Hussmann VRM** (`NSF-GDL-VRM-01`)
+- Type: Medium-temperature refrigerated merchandiser, grab-and-go
+- Controller: **Electronic controller** (no invented OEM model)
+- Refrigerant: **R-290** (from approved Hussmann VRM materials)
+- Main work order: **WO-8841** — case at 9.1°C vs 2.0°C, compressor and evaporator fans running, simulated monitoring alert HIGH_TEMP, heavy evaporator icing observed
 
 ## Phased build
 

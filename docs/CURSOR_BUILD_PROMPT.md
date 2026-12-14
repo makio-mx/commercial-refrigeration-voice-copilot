@@ -1,5 +1,7 @@
 # Cursor Build Prompt — Commercial Refrigeration Voice Copilot
 
+> **Live demo (current):** the running technician console uses **Hussmann VRM** (`NSF-GDL-VRM-01`, WO-8841), not the fictional CR-400 / FrostLine FX-200 named in the original prompt below. Treat the original equipment names as historical build instructions.
+
 You are helping me build a portfolio-quality project for an ElevenLabs Deployment Strategist application.
 
 Before making architecture or implementation decisions, read the attached file:
