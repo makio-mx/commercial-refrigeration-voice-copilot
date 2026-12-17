@@ -17,19 +17,20 @@
       <header class="mast">
         <div class="mast-top">
           <span class="wo-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28">
+            <svg viewBox="0 0 24 24" width="26" height="26">
               <rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
               <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.8" />
             </svg>
           </span>
-          <div class="mast-id">
-            <p class="folio" id="wo-id">Sin datos</p>
-            <p class="mast-line" id="party-line">Sin datos</p>
-            <p class="mast-line" id="tech-line">Sin datos</p>
-            <p class="mast-line" id="status-line">Sin datos</p>
-          </div>
+          <p class="folio" id="wo-id">Sin datos</p>
           <p class="priority" id="priority-pill">Sin datos</p>
         </div>
+        <p class="mast-line" id="party-line">Sin datos</p>
+        <p class="tech-assigned">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg>
+          <span>Técnico asignado <strong id="tech-line">Sin datos</strong></span>
+        </p>
+        <p class="status-line" id="status-line">Sin datos</p>
       </header>
 
       <nav class="tabbar" role="tablist" aria-label="Secciones de la visita">
@@ -50,27 +51,32 @@
       <main class="workspace" id="workspace">
         <div class="col-work">
           <section id="panel-diagnosis" role="tabpanel" aria-labelledby="tab-diagnosis">
-            <button type="button" class="card equip-row" id="equip-open">
-              <span>
-                <span class="eyebrow">Equipo</span>
-                <strong id="equip-title">Sin datos</strong>
-                <span class="muted" id="equip-meta"></span>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-
-            <article class="card report-card">
-              <h2>Reporte del cliente</h2>
-              <div id="report"><p>Sin datos</p></div>
+            <article class="card equip-card">
+              <button type="button" class="equip-row" id="equip-open">
+                <span class="equip-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h.01M9 12h6" stroke="currentColor" stroke-width="1.8"/></svg>
+                </span>
+                <span>
+                  <strong id="equip-title">Sin datos</strong>
+                  <span class="muted" id="equip-meta"></span>
+                </span>
+                <span class="chevron" aria-hidden="true">›</span>
+              </button>
+              <div class="report-block">
+                <h2>Reporte del cliente</h2>
+                <div id="report"><p>Sin datos</p></div>
+              </div>
             </article>
 
             <article class="card telemetry">
-              <h2>Telemetría</h2>
-              <div id="alert-row" class="alert-row" hidden>
-                <span class="alert-mark" aria-hidden="true">!</span>
-                <p>
-                  <strong id="alert-label"></strong>
-                  <span class="code" id="alert-code"></span>
+              <div class="telemetry-head">
+                <h2>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                  Telemetría
+                </h2>
+                <p id="alert-row" class="alert-pill" hidden>
+                  <span class="alert-mark" aria-hidden="true">!</span>
+                  <span id="alert-label"></span>
                 </p>
               </div>
               <div class="temps">
@@ -83,10 +89,15 @@
                   <strong id="temp-set">Sin datos</strong>
                 </p>
               </div>
-              <p class="delta" id="temp-delta"></p>
-              <p class="muted" id="measured-at"></p>
-              <dl id="controller-detail"></dl>
-              <p class="muted" id="telemetry-note">Según el controlador. No comprueba el flujo de aire.</p>
+              <div class="delta-row">
+                <p class="delta" id="temp-delta"></p>
+                <span class="code" id="alert-code"></span>
+              </div>
+              <details class="telemetry-more">
+                <summary>Componentes</summary>
+                <ul id="controller-detail" class="state-rows"></ul>
+              </details>
+              <p class="measured" id="measured-at"></p>
               <p class="conflict" id="telemetry-conflict" hidden></p>
             </article>
 
@@ -94,23 +105,12 @@
               <div class="next-head">
                 <h2 id="step-title">Siguiente paso</h2>
                 <button type="button" class="support" id="btn-escalate">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0v5H4v-5zM8 18v2h8v-2" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="9" cy="12" r="1" fill="currentColor" /><circle cx="15" cy="12" r="1" fill="currentColor" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="4" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="17" y="13" width="4" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
                   Solicitar apoyo
                 </button>
               </div>
               <p class="step" id="step" aria-live="polite">Esperando el siguiente paso del asistente.</p>
             </article>
-
-            <details class="card manuals">
-              <summary>Consultar manuales</summary>
-              <p class="muted">Consulta por texto. No sustituye a la asistencia por voz.</p>
-              <form id="probe-form" class="probe">
-                <label class="sr-only" for="probe-input">Pregunta para los manuales</label>
-                <input id="probe-input" type="text" autocomplete="off" placeholder="Ej. escarcha en evaporador de un VRM" />
-                <button type="submit">Consultar</button>
-              </form>
-              <p class="step" id="probe-reply" aria-live="polite"></p>
-            </details>
 
           </section>
 
@@ -162,6 +162,17 @@
             <button type="button" class="text-action" id="asset-back">Volver al diagnóstico</button>
             <h2>Ficha del equipo</h2>
             <dl id="asset-mobile"></dl>
+            <div id="docs-mobile">
+              <details id="docs-panel" class="manuals">
+                <summary>Consultar documentación técnica</summary>
+                <form id="probe-form" class="probe">
+                  <label class="sr-only" for="probe-input">Consulta de documentación técnica</label>
+                  <input id="probe-input" type="text" autocomplete="off" placeholder="Ej. escarcha en el evaporador" />
+                  <button type="submit">Consultar</button>
+                </form>
+                <p class="step" id="probe-reply" aria-live="polite"></p>
+              </details>
+            </div>
           </section>
           <div id="voice-slot"></div>
         </div>
@@ -174,6 +185,7 @@
           <section class="card" id="asset-desktop-wrap">
             <h2>Ficha del equipo</h2>
             <dl id="asset-desktop"></dl>
+            <div id="docs-desktop"></div>
           </section>
         </aside>
       </main>
@@ -181,7 +193,10 @@
       <footer class="dock">
         <div id="voice-dock">
           <div id="voice-bar" data-state="disconnected">
-            <button type="button" id="btn-start">Iniciar asistencia por voz</button>
+            <button type="button" id="btn-start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span id="btn-start-label">Iniciar asistencia por voz</span>
+            </button>
             <div id="voice-live" hidden>
               <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
               <p id="call-state" data-state="disconnected">Escuchando</p>

@@ -49,8 +49,18 @@ function placeVoiceBar() {
   if (bar && slot && bar.parentElement !== slot) slot.appendChild(bar);
 }
 
+function placeDocs() {
+  const slot = WIDE.matches ? $("docs-desktop") : $("docs-mobile");
+  const docs = $("docs-panel");
+  if (docs && slot && docs.parentElement !== slot) slot.appendChild(docs);
+}
+
 placeVoiceBar();
-WIDE.addEventListener("change", placeVoiceBar);
+placeDocs();
+WIDE.addEventListener("change", () => {
+  placeVoiceBar();
+  placeDocs();
+});
 
 function textOf(value) {
   if (value == null || value === "") return "";
@@ -189,10 +199,10 @@ function setCallState(state, statusText) {
     speaking: "Hablando",
   };
   if (live) $("call-state").textContent = labels[state];
-  else $("btn-start").textContent = hasConnected ? "Reanudar voz" : "Iniciar asistencia por voz";
+  else $("btn-start-label").textContent = hasConnected ? "Reanudar voz" : "Iniciar asistencia por voz";
   $("btn-start").disabled = live;
   $("btn-end").disabled = !live;
-  if (statusText) $("voice-status").textContent = statusText;
+  if (statusText != null) $("voice-status").textContent = statusText;
   syncVoiceVisibility();
 }
 
@@ -255,7 +265,7 @@ function renderLog(events) {
   const note = $("telemetry-conflict");
   note.hidden = !conflict;
   note.textContent = conflict
-    ? "Hay una lectura del técnico sobre el aire o los ventiladores. Sigue visible junto con el estado del controlador."
+    ? "El técnico reportó otra condición de aire. Esa lectura sigue en la bitácora, aparte de esta telemetría."
     : "";
   const latest = [...rows].reverse().find((event) => event.type === "paso");
   $("btn-escalate").classList.toggle(
@@ -385,22 +395,50 @@ function renderReport() {
   });
 }
 
+function shortState(value) {
+  const key = String(value || "").toLowerCase();
+  if (key === "running" || key === "on") return { label: "En marcha", tone: "ok" };
+  if (key === "off") return { label: "Detenido", tone: "idle" };
+  if (key === "idle") return { label: "Inactivo", tone: "idle" };
+  if (!value) return { label: "Sin datos", tone: "idle" };
+  return { label: String(value), tone: "idle" };
+}
+
+function stateIcon(tone) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 16 16");
+  icon.setAttribute("class", `state-icon is-${tone}`);
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = tone === "ok"
+    ? '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8.2l2 2 4-4.2" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+    : tone === "alert"
+      ? '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2h.01" stroke="currentColor" stroke-width="1.6"/>'
+      : '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.6"/>';
+  return icon;
+}
+
 function renderTelemetry() {
   const controller = session?.controller || {};
   const current = formatTemp(controller.current_temperature_c);
   const setpoint = formatTemp(controller.setpoint_c);
+  const abnormal = Boolean(controller.monitoring_alert);
   $("temp-now").textContent = current == null ? "Sin datos" : `${current} °C`;
   $("temp-set").textContent = setpoint == null ? "Sin datos" : `${setpoint} °C`;
+  $("temp-now").classList.toggle("is-abnormal", abnormal && current != null);
+  const deltaNode = $("temp-delta");
   if (current == null || setpoint == null) {
-    $("temp-delta").textContent = "";
+    deltaNode.textContent = "";
+    deltaNode.classList.remove("is-abnormal");
   } else {
     const delta = Math.round((Number(current) - Number(setpoint)) * 10) / 10;
     const amount = Math.abs(delta).toFixed(1);
-    $("temp-delta").textContent =
-      delta > 0 ? `${amount} °C por encima` : delta < 0 ? `${amount} °C por debajo` : "En el objetivo";
+    const arrow = delta > 0 ? "↑ " : delta < 0 ? "↓ " : "";
+    deltaNode.textContent = delta === 0 ? "En el objetivo" : `${arrow}${amount} °C ${delta > 0 ? "por encima" : "por debajo"}`;
+    deltaNode.classList.toggle("is-abnormal", abnormal && delta !== 0);
   }
   const alert = controller.monitoring_alert;
   $("alert-row").hidden = !alert;
+  $("alert-code").textContent = "";
   if (alert === "HIGH_TEMP") {
     $("alert-label").textContent = "Temperatura alta";
     $("alert-code").textContent = "HIGH_TEMP";
@@ -409,15 +447,27 @@ function renderTelemetry() {
     $("alert-code").textContent = String(alert);
   }
   const measured = formatWhen(controller.updated_at);
-  $("measured-at").textContent = measured ? `Medición del ${measured}, no es una lectura en vivo` : "Sin hora de medición.";
+  $("measured-at").textContent = measured ? `Controlador · ${measured}` : "Controlador · sin hora de medición";
   const rows = [
-    ["Compresor", machineState(controller.compressor_state)],
-    ["Ventiladores del evaporador", machineState(controller.evaporator_fan_state)],
-    ["Ventiladores del condensador", machineState(controller.condenser_fan_state)],
-    ["Deshielo", machineState(controller.defrost_state)],
-    ["Alarma del fabricante", controller.oem_alarm_code || "Sin alarma del fabricante"],
+    ["Compresor", shortState(controller.compressor_state)],
+    ["Ventiladores del evaporador", shortState(controller.evaporator_fan_state)],
+    ["Ventiladores del condensador", shortState(controller.condenser_fan_state)],
+    ["Deshielo", shortState(controller.defrost_state)],
+    ["Alarma del fabricante", controller.oem_alarm_code
+      ? { label: String(controller.oem_alarm_code), tone: "alert" }
+      : { label: "Sin alarma", tone: "ok" }],
   ];
-  fillDefinition($("controller-detail"), rows);
+  const list = $("controller-detail");
+  list.replaceChildren();
+  rows.forEach(([label, state]) => {
+    const item = document.createElement("li");
+    const name = document.createElement("span");
+    name.textContent = label;
+    const value = document.createElement("strong");
+    value.textContent = state.label;
+    item.append(stateIcon(state.tone), name, value);
+    list.appendChild(item);
+  });
 }
 
 function renderPrior() {
@@ -503,10 +553,32 @@ function fillDraft(record) {
   $("save-auth").checked = false;
 }
 
+function showStep(text) {
+  const value = String(text || "").trim();
+  if (!value) return;
+  currentStep = value;
+  $("step").textContent = value;
+}
+
+function restoreNextStep(events) {
+  const rows = events || [];
+  const paso = [...rows].reverse().find((event) => event.type === "paso" && event.description);
+  const saved = [...rows].reverse().find((event) => event.type === "orden");
+  const action = String(orderRecord?.recommended_action || "").trim();
+  const pasoAt = Date.parse(paso?.at || "") || 0;
+  const savedAt = Date.parse(saved?.at || "") || 0;
+  if (paso && (!action || pasoAt >= savedAt)) {
+    showStep(paso.description);
+    return;
+  }
+  if (action) showStep(action);
+}
+
 function applyRecord(record, reveal) {
   orderRecord = record;
   renderHeader();
   renderOrder();
+  showStep(record?.recommended_action);
   syncVoiceVisibility();
   if (reveal && isDocumented(record)) selectTab("order");
 }
@@ -591,8 +663,9 @@ async function ensureBaseline(existing) {
   seenController.add(controllerKey(controller));
   const known = new Set((existing || []).map((event) => event.id));
   const missing = events.filter((event) => !known.has(event.id));
-  if (missing.length) await persistEvents(missing);
-  else renderLog(existing || []);
+  if (missing.length) return (await persistEvents(missing)) || existing || [];
+  renderLog(existing || []);
+  return existing || [];
 }
 
 function controllerKey(controller) {
@@ -863,11 +936,11 @@ const clientTools = {
   retrieve_knowledge: (args) => invokeTool("retrieve_knowledge", args),
   create_or_update_work_order: (args) => invokeTool("create_or_update_work_order", args),
   escalate_to_expert: (args) => invokeTool("escalate_to_expert", args),
-  set_diagnostic_step: async ({ step }) => {
-    const text = String(step || "").trim();
+  set_diagnostic_step: async (args) => {
+    const input = args && typeof args === "object" ? args : {};
+    const text = String(input.step || input.parameters?.step || "").trim();
     if (!text) return { ok: true };
-    currentStep = text;
-    $("step").textContent = text;
+    showStep(text);
     await persistEvents([
       {
         id: `paso:${eventKey(text)}`,
@@ -926,13 +999,13 @@ async function startVoice() {
   if (starting || callState !== "disconnected") return;
   const remaining = remainingChars();
   if (typeof remaining === "number" && remaining < 200) {
-    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar los manuales por texto.");
+    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar la documentación técnica por texto.");
     return;
   }
   starting = true;
   userEnded = false;
   const generation = ++startGeneration;
-  setCallState("connecting", "Conectando…");
+  setCallState("connecting", "");
   try {
     try {
       const preview = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -973,7 +1046,7 @@ async function startVoice() {
         const status = typeof event === "string" ? event : event?.status;
         if (status === "connected") {
           hasConnected = true;
-          setCallState("listening", "Escuchando");
+          setCallState("listening", "");
         }
         if (status === "disconnected") {
           const id = conversationId || (typeof conversation?.getId === "function" ? conversation.getId() : null);
@@ -1020,7 +1093,7 @@ async function startVoice() {
       null;
     setConversationId(id);
     await logEvent("started", { conversation_id: id });
-    if (callState === "connecting") setCallState("listening", "Escuchando");
+    if (callState === "connecting") setCallState("listening", "");
   } catch (error) {
     if (generation !== startGeneration) return;
     conversation = null;
@@ -1121,9 +1194,9 @@ function render(data) {
   renderPrior();
   renderOrder();
   if (typeof data.voice?.usage?.remaining === "number" && data.voice.usage.remaining < 200) {
-    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar los manuales por texto.");
+    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar la documentación técnica por texto.");
   } else if (data.voice?.configured) {
-    setCallState("disconnected", "Listo para iniciar la asistencia por voz.");
+    setCallState("disconnected", "");
   } else {
     setCallState("disconnected", "La asistencia por voz no está disponible en este equipo.");
   }
@@ -1179,7 +1252,8 @@ fetch("/api/session")
     fillDraft(orderRecord);
     const logResponse = await fetch(`/api/work-orders/${encodeURIComponent(id)}/log`);
     const logBody = logResponse.ok ? await logResponse.json() : { events: [] };
-    await ensureBaseline(logBody.events || []);
+    const events = await ensureBaseline(logBody.events || []);
+    restoreNextStep(events);
     if (isDocumented(orderRecord)) selectTab("order");
   })
   .catch(() => {
