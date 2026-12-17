@@ -40,6 +40,7 @@ data/knowledge/vendor/**/download_metadata.json
 
 # Mutable demo state written by create_or_update_work_order / escalate_to_expert
 data/work_orders/runtime_work_orders.json
+data/work_orders/runtime_visit_log.json
 
 # Conversation session logs (conversationId, tool payloads)
 data/conversations/*.jsonl

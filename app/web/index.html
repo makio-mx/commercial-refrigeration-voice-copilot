@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-MX">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CR Voice Copilot</title>
+    <title>Guía de campo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -13,92 +13,221 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
-    <main class="shell">
-      <header class="topbar">
-        <div>
-          <p class="eyebrow">Work order</p>
-          <h1 id="wo-id">WO-8841</h1>
-          <p class="sub" id="customer-line">Cargando orden…</p>
-          <p class="sub" id="site-line"></p>
-          <p class="muted" id="wo-status"></p>
+    <div class="app">
+      <header class="mast">
+        <div class="mast-top">
+          <span class="wo-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26">
+              <rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+          </span>
+          <p class="folio" id="wo-id">Sin datos</p>
+          <p class="priority" id="priority-pill">Sin datos</p>
         </div>
-        <span class="pill caution" id="priority-pill">HIGH PRIORITY</span>
+        <p class="mast-line" id="party-line">Sin datos</p>
+        <p class="tech-assigned">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg>
+          <span>Técnico asignado <strong id="tech-line">Sin datos</strong></span>
+        </p>
+        <p class="status-line" id="status-line">Sin datos</p>
       </header>
 
-      <section class="grid main">
-        <article class="card stack">
-          <div>
-            <p class="eyebrow">Asset</p>
-            <p class="lead" id="asset-model">Hussmann VRM</p>
-            <p class="muted">Asset: <span id="asset-id">NSF-GDL-VRM-01</span></p>
-            <p id="asset-type">Medium-temperature refrigerated merchandiser</p>
-            <p class="muted">Location: <span id="asset-location">Grab-and-go area</span></p>
-            <p class="muted">Controller: <span id="asset-controller">Electronic controller</span></p>
-          </div>
+      <nav class="tabbar" role="tablist" aria-label="Secciones de la visita">
+        <button type="button" class="tab" id="tab-diagnosis" role="tab" aria-selected="true" aria-controls="panel-diagnosis">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l3-4 3 2 4-6" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+          <span>Diagnóstico</span>
+        </button>
+        <button type="button" class="tab" id="tab-log" role="tab" aria-selected="false" aria-controls="panel-log" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7zM9 8h6M9 12h6M9 16h4" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+          <span>Bitácora</span>
+        </button>
+        <button type="button" class="tab" id="tab-order" role="tab" aria-selected="false" aria-controls="panel-order" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+          <span>Orden</span>
+        </button>
+      </nav>
 
-          <div>
-            <p class="eyebrow">Current condition</p>
-            <div class="temp">
-              <div>
-                <p class="k">Temperature</p>
-                <strong id="temp-now">—</strong>
+      <main class="workspace" id="workspace">
+        <div class="col-work">
+          <section id="panel-diagnosis" role="tabpanel" aria-labelledby="tab-diagnosis">
+            <article class="card equip-card">
+              <button type="button" class="equip-row" id="equip-open">
+                <span class="equip-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 7h.01M9 12h6" stroke="currentColor" stroke-width="1.8"/></svg>
+                </span>
+                <span>
+                  <strong id="equip-title">Sin datos</strong>
+                  <span class="muted" id="equip-meta"></span>
+                </span>
+                <span class="chevron" aria-hidden="true">›</span>
+              </button>
+              <div class="report-block">
+                <h2>Reporte del cliente</h2>
+                <div id="report"><p>Sin datos</p></div>
               </div>
-              <div>
-                <p class="k">Setpoint</p>
-                <p id="temp-set">—</p>
+            </article>
+
+            <article class="card telemetry">
+              <div class="telemetry-head">
+                <h2>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16l4-5 4 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                  Telemetría
+                </h2>
+                <p id="alert-row" class="alert-pill" hidden>
+                  <span class="alert-mark" aria-hidden="true">!</span>
+                  <span id="alert-label"></span>
+                </p>
               </div>
+              <div class="temps">
+                <p>
+                  <span>Actual</span>
+                  <strong id="temp-now">Sin datos</strong>
+                </p>
+                <p>
+                  <span>Objetivo</span>
+                  <strong id="temp-set">Sin datos</strong>
+                </p>
+              </div>
+              <div class="delta-row">
+                <p class="delta" id="temp-delta"></p>
+                <span class="code" id="alert-code"></span>
+              </div>
+              <details class="telemetry-more">
+                <summary>Componentes</summary>
+                <ul id="controller-detail" class="state-rows"></ul>
+              </details>
+              <p class="measured" id="measured-at"></p>
+              <p class="conflict" id="telemetry-conflict" hidden></p>
+            </article>
+
+            <article class="card next-step">
+              <div class="next-head">
+                <h2 id="step-title">Siguiente paso</h2>
+                <button type="button" class="support" id="btn-escalate">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="13" width="4" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="17" y="13" width="4" height="7" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                  Solicitar apoyo
+                </button>
+              </div>
+              <p class="step" id="step" aria-live="polite">Esperando el siguiente paso del asistente.</p>
+            </article>
+
+          </section>
+
+          <section id="panel-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+            <h2>Bitácora de esta visita</h2>
+            <ol class="timeline" id="log-list"></ol>
+            <h3>Visitas anteriores</h3>
+            <ul class="prior" id="prior-list"></ul>
+          </section>
+
+          <section id="panel-order" role="tabpanel" aria-labelledby="tab-order" hidden>
+            <article id="order-document" class="card order-doc" hidden>
+              <h2>Orden documentada</h2>
+              <p class="order-status" id="doc-status" aria-live="polite"></p>
+              <dl id="doc-fields"></dl>
+            </article>
+            <button type="button" class="text-action" id="btn-revise" hidden>Registrar avance</button>
+            <form id="order-form" class="card order-form">
+              <h2>Registrar avance</h2>
+              <p class="muted" id="order-hint">La orden sigue en curso. Nada de esto se guarda hasta que lo autorices.</p>
+              <label>Diagnóstico
+                <textarea id="save-cause" rows="2"></textarea>
+              </label>
+              <label>Evidencia
+                <textarea id="save-evidence" rows="2"></textarea>
+              </label>
+              <label>Acción recomendada
+                <textarea id="save-recommended" rows="2"></textarea>
+              </label>
+              <label>Acción ya realizada
+                <textarea id="save-performed" rows="2"></textarea>
+              </label>
+              <label>Refacciones
+                <input id="save-parts" type="text" autocomplete="off" />
+              </label>
+              <label>Seguimiento
+                <textarea id="save-follow" rows="2"></textarea>
+              </label>
+              <label class="check"><input id="save-done" type="checkbox" /> La intervención ya se realizó</label>
+              <label class="check"><input id="save-verified" type="checkbox" /> El funcionamiento ya se verificó</label>
+              <label class="check"><input id="save-auth" type="checkbox" /> Autorizo guardar esta orden</label>
+              <p class="checks" id="check-summary"></p>
+              <p class="form-error" id="save-message" role="alert"></p>
+              <button type="submit" id="btn-save">Guardar orden</button>
+            </form>
+          </section>
+
+          <section id="panel-asset" class="card asset-panel" hidden>
+            <button type="button" class="text-action" id="asset-back">Volver al diagnóstico</button>
+            <h2>Ficha del equipo</h2>
+            <dl id="asset-mobile"></dl>
+            <div id="docs-mobile">
+              <details id="docs-panel" class="manuals">
+                <summary>Consultar documentación técnica</summary>
+                <form id="probe-form" class="probe">
+                  <label class="sr-only" for="probe-input">Consulta de documentación técnica</label>
+                  <input id="probe-input" type="text" autocomplete="off" placeholder="Ej. escarcha en el evaporador" />
+                  <button type="submit">Consultar</button>
+                </form>
+                <p class="step" id="probe-reply" aria-live="polite"></p>
+              </details>
             </div>
-            <dl class="kvs" style="margin-top: 16px">
-              <div><dt>Compressor</dt><dd id="st-compressor">—</dd></div>
-              <div><dt>Evaporator fans</dt><dd id="st-evap">—</dd></div>
-              <div><dt>Monitoring alert</dt><dd id="alert-line">—</dd></div>
-              <div><dt>OEM alarm</dt><dd id="oem-alarm">None reported</dd></div>
-            </dl>
+          </section>
+          <div id="voice-slot"></div>
+        </div>
+
+        <aside class="col-side">
+          <section class="card">
+            <h2>Bitácora reciente</h2>
+            <ol class="timeline compact" id="log-recent"></ol>
+          </section>
+          <section class="card" id="asset-desktop-wrap">
+            <h2>Ficha del equipo</h2>
+            <dl id="asset-desktop"></dl>
+            <div id="docs-desktop"></div>
+          </section>
+        </aside>
+      </main>
+
+      <footer class="dock">
+        <div id="voice-dock">
+          <div id="voice-bar" data-state="disconnected">
+            <button type="button" id="btn-start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span id="btn-start-label">Iniciar asistencia por voz</span>
+            </button>
+            <div id="voice-live" hidden>
+              <span class="wave" aria-hidden="true"><i></i><i></i><i></i></span>
+              <p id="call-state" data-state="disconnected">Escuchando</p>
+              <button type="button" id="btn-end">Finalizar voz</button>
+            </div>
+            <p id="voice-status" role="status"></p>
           </div>
+        </div>
+      </footer>
+    </div>
 
-          <div>
-            <p class="eyebrow">Technician observation</p>
-            <p class="step" id="observation">—</p>
-          </div>
-        </article>
+    <dialog id="escalate-dialog" aria-labelledby="escalate-title">
+      <form id="escalate-form">
+        <h2 id="escalate-title">Solicitar apoyo</h2>
+        <p>Folio <strong id="escalate-folio">Sin datos</strong></p>
+        <label>Motivo
+          <textarea id="escalate-reason" rows="3"></textarea>
+        </label>
+        <p id="escalate-scope">
+          Se prepara un paquete con el equipo, la telemetría disponible, el historial de visitas y este motivo.
+          Si la orden se guarda, su estado pasa a Escalada a especialista.
+          Preparar el paquete no significa que un especialista haya sido contactado.
+        </p>
+        <p class="form-error" id="escalate-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" id="escalate-cancel" value="cancel">Cancelar</button>
+          <button type="submit" id="escalate-confirm">Preparar paquete</button>
+        </div>
+      </form>
+    </dialog>
 
-        <article class="card voice">
-          <p class="eyebrow">Voice Copilot</p>
-          <p class="call-state" id="call-state" data-state="disconnected">Disconnected</p>
-          <button class="orb" id="orb" data-state="disconnected" type="button">Start</button>
-          <p class="muted" id="voice-status">Conectando API…</p>
-          <p class="muted" id="conversation-id">conversationId: —</p>
-          <div class="actions">
-            <button type="button" id="btn-start">Start Voice Copilot</button>
-            <button type="button" id="btn-end" disabled>End</button>
-            <button type="button" class="danger" id="btn-escalate">Escalar</button>
-            <button type="button" class="ok" id="btn-resolve">Marcar resuelto</button>
-          </div>
-        </article>
-      </section>
-
-      <section class="grid" style="margin-top: 12px">
-        <article class="card">
-          <p class="eyebrow">Paso diagnóstico</p>
-          <p class="step" id="step">Confirmar equipo y condición actual</p>
-        </article>
-        <article class="card">
-          <p class="eyebrow">Lecturas</p>
-          <ul class="readings" id="readings"></ul>
-          <p class="muted" id="tech-line"></p>
-        </article>
-      </section>
-
-      <section class="card" style="margin-top: 12px">
-        <p class="eyebrow">Probar por texto</p>
-        <p class="muted" id="quota-line">No gasta el cupo de voz de ElevenLabs.</p>
-        <form id="probe-form" class="probe">
-          <input id="probe-input" type="text" autocomplete="off" placeholder="Ej. Es un Hussmann VRM. ¿Para qué aplicación está diseñado?" />
-          <button type="submit">Enviar</button>
-        </form>
-        <p class="step" id="probe-reply"></p>
-      </section>
-    </main>
     <script type="module" src="/static/console.js"></script>
   </body>
 </html>
