@@ -2,43 +2,60 @@ import { Conversation } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client/+e
 
 const $ = (id) => document.getElementById(id);
 const TOOL_TIMEOUT_MS = 15000;
-const WRITE_TOOLS = new Set(["create_or_update_work_order", "escalate_to_expert"]);
+const WIDE = window.matchMedia("(min-width: 1024px)");
+
+const PHRASES = {
+  "Grab-and-go merchandiser not holding temperature.": "La vitrina de autoservicio no mantiene la temperatura.",
+  "Heavy evaporator icing": "Escarcha abundante en el evaporador.",
+  "Unit stopped after condenser wash. Case temperature rising.": "El equipo se detuvo después de lavar el condensador. La temperatura de la vitrina va subiendo.",
+  "Compressor will not start. No cooling.": "El compresor no arranca. No hay enfriamiento.",
+  "Displayed temperature jumps. Reading looks unreliable.": "La temperatura en pantalla salta. La lectura no parece confiable.",
+  "Insufficient cooling, no visible ice, condenser noisy.": "Enfriamiento insuficiente, sin hielo visible y condensador ruidoso.",
+  "Grab-and-go product at risk of temperature abuse.": "El producto de autoservicio está en riesgo por temperatura.",
+  "Guadalajara Distribution Center": "CEDIS Guadalajara",
+  "Technician on site": "Técnico en sitio",
+  queued: "En espera",
+  "Medium-temperature refrigerated merchandiser": "Vitrina refrigerada de media temperatura",
+  "Electronic controller": "Controlador electrónico",
+  "Grab-and-go area": "Área de autoservicio",
+  "Case slow to pull down after stocking": "La vitrina baja lento de temperatura después de surtir",
+  "Dirty condenser coil": "Serpentín del condensador sucio",
+  restored: "Restablecido",
+  High: "Prioridad alta",
+  Medium: "Prioridad media",
+  Low: "Prioridad baja",
+};
 
 let session = null;
+let orderRecord = null;
 let conversation = null;
 let conversationId = null;
 let callState = "disconnected";
 let starting = false;
 let startGeneration = 0;
 let userEnded = false;
+let hasConnected = false;
+let currentTab = "diagnosis";
+let assetOpen = false;
+let saving = false;
+let supportPending = false;
+let currentStep = "";
+const scrollMemory = { diagnosis: 0, log: 0, order: 0 };
+const seenController = new Set();
 
-function setCallState(state, statusText) {
-  callState = state;
-  $("call-state").dataset.state = state;
-  $("call-state").textContent = {
-    disconnected: "Disconnected",
-    connecting: "Connecting",
-    listening: "Listening",
-    speaking: "Speaking",
-  }[state];
-  $("orb").dataset.state = state;
-  $("orb").textContent = state === "disconnected" ? "Start" : state;
-  $("btn-start").disabled = state !== "disconnected";
-  $("btn-end").disabled = state === "disconnected";
-  if (statusText) $("voice-status").textContent = statusText;
+function placeVoiceBar() {
+  const slot = WIDE.matches ? $("voice-slot") : $("voice-dock");
+  const bar = $("voice-bar");
+  if (bar && slot && bar.parentElement !== slot) slot.appendChild(bar);
 }
 
-function setConversationId(id) {
-  conversationId = id || null;
-  $("conversation-id").textContent = conversationId
-    ? `conversationId: ${conversationId}`
-    : "conversationId: —";
-}
+placeVoiceBar();
+WIDE.addEventListener("change", placeVoiceBar);
 
-function addReading(text) {
-  const item = document.createElement("li");
-  item.textContent = text;
-  $("readings").appendChild(item);
+function textOf(value) {
+  if (value == null || value === "") return "";
+  const raw = String(value);
+  return PHRASES[raw] || raw;
 }
 
 function errorMessage(error) {
@@ -57,16 +74,130 @@ function withTimeout(ms) {
 function micErrorMessage(error) {
   const name = error?.name || "";
   if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-    return "El navegador bloqueó el micrófono. Permítelo en la barra de dirección y pulsa Start otra vez.";
+    return "El navegador bloqueó el micrófono. Permítelo en la barra de dirección y vuelve a iniciar la asistencia.";
   }
   if (name === "NotFoundError") {
     return "No hay micrófono disponible en este equipo.";
   }
-  return `No se pudo usar el micrófono: ${errorMessage(error)}`;
+  return "No se pudo usar el micrófono.";
 }
 
 function remainingChars() {
   return session?.voice?.usage?.remaining;
+}
+
+function workOrderId() {
+  return session?.work_order?.work_order_id || orderRecord?.work_order_id || "";
+}
+
+function sessionContext() {
+  return {
+    work_order_id: session?.work_order?.work_order_id || null,
+    asset_id: session?.asset?.asset_id || null,
+  };
+}
+
+function eventKey(value) {
+  let hash = 0;
+  const text = String(value || "");
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+  }
+  return hash.toString(36);
+}
+
+function isDocumented(record) {
+  if (!record?.status) return false;
+  if (record.status === "in_progress") {
+    return Boolean(record.probable_or_confirmed_cause || record.evidence || record.summary);
+  }
+  return ["diagnosed_pending_action", "escalated", "resolved"].includes(record.status);
+}
+
+function orderStatusLabel(record) {
+  if (!record?.status) return "Sin datos";
+  const done = record.action_completed === true;
+  const verified = record.restoration_verified === true;
+  if (record.status === "resolved" && done && verified) return "Resuelta · Funcionamiento verificado";
+  if (record.status === "resolved") return "Sin verificar";
+  if (record.status === "escalated") return "Escalada a especialista";
+  if (record.status === "diagnosed_pending_action") {
+    return done && !verified ? "Verificación pendiente" : "Reparación pendiente";
+  }
+  if (record.status === "in_progress") return "En curso";
+  return "Sin verificar";
+}
+
+function formatWhen(value) {
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium" }).format(new Date(year, month - 1, day));
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+function formatTemp(value) {
+  if (value == null || value === "") return null;
+  const number = Number(value);
+  if (Number.isNaN(number)) return null;
+  return number.toFixed(1);
+}
+
+function machineState(value) {
+  const key = String(value || "").toLowerCase();
+  if (key === "running" || key === "on") return "En marcha según el controlador";
+  if (key === "off") return "Detenido según el controlador";
+  if (key === "idle") return "Inactivo según el controlador";
+  if (!value) return "Sin datos";
+  return String(value);
+}
+
+function customerLines(workOrder) {
+  const lines = [];
+  if (workOrder?.symptom_intake) lines.push(textOf(workOrder.symptom_intake));
+  if (workOrder?.work_order_id === "WO-8841" && workOrder.technician_observation) {
+    const extra = textOf(workOrder.technician_observation);
+    if (!lines.some((line) => line === extra)) lines.push(extra);
+  }
+  return lines;
+}
+
+function asList(value) {
+  if (value == null || value === "") return [];
+  return Array.isArray(value) ? value.filter(Boolean) : [String(value)];
+}
+
+let voiceRetired = false;
+
+function syncVoiceVisibility() {
+  $("voice-bar").hidden = voiceRetired;
+}
+
+function setCallState(state, statusText) {
+  callState = state;
+  $("voice-bar").dataset.state = state;
+  $("call-state").dataset.state = state;
+  const live = state !== "disconnected";
+  $("btn-start").hidden = live;
+  $("voice-live").hidden = !live;
+  const labels = {
+    connecting: "Conectando…",
+    listening: "Escuchando",
+    speaking: "Hablando",
+  };
+  if (live) $("call-state").textContent = labels[state];
+  else $("btn-start").textContent = hasConnected ? "Reanudar voz" : "Iniciar asistencia por voz";
+  $("btn-start").disabled = live;
+  $("btn-end").disabled = !live;
+  if (statusText) $("voice-status").textContent = statusText;
+  syncVoiceVisibility();
+}
+
+function setConversationId(id) {
+  conversationId = id || null;
 }
 
 async function explainDisconnect(id) {
@@ -76,11 +207,11 @@ async function explainDisconnect(id) {
     const payload = await response.json().catch(() => ({}));
     const reason = payload.termination_reason || payload.detail;
     if (reason) {
-      setCallState("disconnected", `ElevenLabs cerró la sesión: ${reason}`);
+      setCallState("disconnected", "La sesión de voz terminó.");
       await logEvent("disconnected", { conversation_id: id, error: reason });
     }
   } catch {
-    /* keep the generic disconnected status */
+    /* La pantalla ya muestra el cierre. */
   }
 }
 
@@ -101,23 +232,533 @@ async function logEvent(event, extra = {}) {
       signal: timeout.signal,
     });
   } catch {
-    console.warn("conversation log failed", event, body);
+    /* El registro local de la sesión no bloquea la visita. */
   } finally {
     timeout.cancel();
   }
-  console.info("[conversation]", event, body);
 }
 
 function logToolInvoke(entry) {
-  console.info("[tool_invoke]", entry);
   logEvent("tool_invoke", entry);
 }
 
-function sessionContext() {
-  return {
-    work_order_id: session?.work_order?.work_order_id || null,
-    asset_id: session?.asset?.asset_id || null,
+function renderLog(events) {
+  const rows = Array.isArray(events) ? events : [];
+  fillTimeline($("log-list"), rows);
+  fillTimeline($("log-recent"), rows.slice(-4));
+  const conflict = rows.some(
+    (event) =>
+      event.source === "tecnico" &&
+      event.type === "lectura" &&
+      /ventilador|flujo|aire/i.test(event.description || ""),
+  );
+  const note = $("telemetry-conflict");
+  note.hidden = !conflict;
+  note.textContent = conflict
+    ? "Hay una lectura del técnico sobre el aire o los ventiladores. Sigue visible junto con el estado del controlador."
+    : "";
+  const latest = [...rows].reverse().find((event) => event.type === "paso");
+  $("btn-escalate").classList.toggle(
+    "is-urgent",
+    Boolean(latest && /escal|especialista|apoyo/i.test(latest.description || "")),
+  );
+}
+
+function fillTimeline(list, events) {
+  list.replaceChildren();
+  if (!events.length) {
+    const item = document.createElement("li");
+    item.textContent = "Sin registros de esta visita.";
+    list.appendChild(item);
+    return;
+  }
+  events.forEach((event) => {
+    const item = document.createElement("li");
+    const when = document.createElement("time");
+    when.dateTime = event.at || "";
+    when.textContent = formatWhen(event.at) || "Sin hora";
+    const who = document.createElement("span");
+    who.className = "source";
+    who.textContent = `${sourceLabel(event.source)} · ${statusLabel(event.status)}`;
+    const copy = document.createElement("p");
+    copy.textContent = event.description || "Sin datos";
+    item.append(when, who, copy);
+    list.appendChild(item);
+  });
+}
+
+function sourceLabel(source) {
+  return { cliente: "Cliente", controlador: "Controlador", tecnico: "Técnico", asistente: "Asistente" }[source] || "Sin datos";
+}
+
+function statusLabel(status) {
+  return (
+    {
+      indicado: "Indicado",
+      registrado: "Registrado",
+      consultado: "Consultado",
+      guardado: "Guardado",
+      error: "No completado",
+      pendiente: "Pendiente",
+      preparado: "Paquete preparado",
+      escalada: "Escalada",
+    }[status] || "Sin verificar"
+  );
+}
+
+async function persistEvents(events) {
+  const id = workOrderId();
+  if (!id || !events?.length) return null;
+  const response = await fetch(`/api/work-orders/${encodeURIComponent(id)}/log`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      events: events.map((event) => ({
+        ...event,
+        at: event.at || new Date().toISOString(),
+      })),
+    }),
+  });
+  if (!response.ok) return null;
+  const body = await response.json();
+  renderLog(body.events || []);
+  return body.events;
+}
+
+async function fetchRecord(id) {
+  const response = await fetch(`/api/work-orders/${encodeURIComponent(id)}`);
+  if (!response.ok) return null;
+  const body = await response.json().catch(() => null);
+  if (!body || body.work_order_id !== id || !body.status) return null;
+  if ("symptom_intake" in body || "technician_observation" in body) return null;
+  return body;
+}
+
+function fillDefinition(list, rows) {
+  list.replaceChildren();
+  rows.forEach(([label, value]) => {
+    const term = document.createElement("dt");
+    term.textContent = label;
+    const detail = document.createElement("dd");
+    detail.textContent = value || "Sin datos";
+    list.append(term, detail);
+  });
+}
+
+function assetRows(asset) {
+  if (!asset) return [["Equipo", "Sin datos"]];
+  return [
+    ["Fabricante", asset.manufacturer || "Sin datos"],
+    ["Modelo", asset.model || "Sin datos"],
+    ["Identificador", asset.asset_id || "Sin datos"],
+    ["Tipo", textOf(asset.equipment_type || asset.equipment_family) || "Sin datos"],
+    ["Zona", textOf(asset.area) || "Sin datos"],
+    ["Controlador", textOf(asset.controller) || "Sin datos"],
+    ["Serie", asset.serial || "Sin datos"],
+    ["Refrigerante", asset.refrigerant || "Sin datos"],
+  ];
+}
+
+function renderAsset() {
+  const rows = assetRows(session?.asset);
+  fillDefinition($("asset-mobile"), rows);
+  fillDefinition($("asset-desktop"), rows);
+  const asset = session?.asset;
+  $("equip-title").textContent = asset ? `${asset.manufacturer} ${asset.model}` : "Sin datos";
+  $("equip-meta").textContent = asset?.asset_id || "";
+}
+
+function renderReport() {
+  const lines = customerLines(session?.work_order || {});
+  const box = $("report");
+  box.replaceChildren();
+  if (!lines.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Sin datos";
+    box.appendChild(empty);
+    return;
+  }
+  lines.forEach((line) => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = line;
+    box.appendChild(paragraph);
+  });
+}
+
+function renderTelemetry() {
+  const controller = session?.controller || {};
+  const current = formatTemp(controller.current_temperature_c);
+  const setpoint = formatTemp(controller.setpoint_c);
+  $("temp-now").textContent = current == null ? "Sin datos" : `${current} °C`;
+  $("temp-set").textContent = setpoint == null ? "Sin datos" : `${setpoint} °C`;
+  if (current == null || setpoint == null) {
+    $("temp-delta").textContent = "";
+  } else {
+    const delta = Math.round((Number(current) - Number(setpoint)) * 10) / 10;
+    const amount = Math.abs(delta).toFixed(1);
+    $("temp-delta").textContent =
+      delta > 0 ? `${amount} °C por encima` : delta < 0 ? `${amount} °C por debajo` : "En el objetivo";
+  }
+  const alert = controller.monitoring_alert;
+  $("alert-row").hidden = !alert;
+  if (alert === "HIGH_TEMP") {
+    $("alert-label").textContent = "Temperatura alta";
+    $("alert-code").textContent = "HIGH_TEMP";
+  } else if (alert) {
+    $("alert-label").textContent = "Alerta de monitoreo";
+    $("alert-code").textContent = String(alert);
+  }
+  const measured = formatWhen(controller.updated_at);
+  $("measured-at").textContent = measured ? `Medición del ${measured}, no es una lectura en vivo` : "Sin hora de medición.";
+  const rows = [
+    ["Compresor", machineState(controller.compressor_state)],
+    ["Ventiladores del evaporador", machineState(controller.evaporator_fan_state)],
+    ["Ventiladores del condensador", machineState(controller.condenser_fan_state)],
+    ["Deshielo", machineState(controller.defrost_state)],
+    ["Alarma del fabricante", controller.oem_alarm_code || "Sin alarma del fabricante"],
+  ];
+  fillDefinition($("controller-detail"), rows);
+}
+
+function renderPrior() {
+  const list = $("prior-list");
+  list.replaceChildren();
+  const visits = session?.service_history || [];
+  if (!visits.length) {
+    const item = document.createElement("li");
+    item.textContent = "Sin visitas anteriores en los datos de ejemplo.";
+    list.appendChild(item);
+    return;
+  }
+  visits.forEach((visit) => {
+    const item = document.createElement("li");
+    const result = visit.result ? ` · ${textOf(visit.result)}` : "";
+    item.textContent = `${formatWhen(visit.date) || visit.date || "Sin fecha"} · ${visit.technician || "Sin datos"} · ${textOf(visit.symptom) || "Sin datos"}${result}`;
+    list.appendChild(item);
+  });
+}
+
+function renderHeader() {
+  const workOrder = session?.work_order || {};
+  $("wo-id").textContent = workOrder.work_order_id || "Sin datos";
+  const priority = textOf(workOrder.priority);
+  $("priority-pill").hidden = !priority;
+  $("priority-pill").textContent = priority;
+  const customer = workOrder.customer || session?.asset?.customer || "Sin datos";
+  const site = textOf(session?.asset?.site) || "Sin datos";
+  $("party-line").textContent = `${customer} · ${site}`;
+  $("tech-line").textContent = workOrder.assigned_technician || "Sin datos";
+  const visit = textOf(workOrder.status) || "Sin datos";
+  $("status-line").textContent = `${visit} · ${orderStatusLabel(orderRecord)}`;
+}
+
+function checkSummary(record) {
+  const done = record?.action_completed === true;
+  const verified = record?.restoration_verified === true;
+  const lines = [
+    done ? "Intervención registrada en la orden." : "La intervención sigue pendiente.",
+    verified ? "Funcionamiento verificado." : "Falta verificar el funcionamiento.",
+  ];
+  return lines.join(" ");
+}
+
+function renderOrder() {
+  const documented = isDocumented(orderRecord);
+  $("order-document").hidden = !documented;
+  $("btn-revise").hidden = !documented;
+  $("order-form").hidden = documented;
+  if (!documented) {
+    $("order-hint").textContent = orderRecord
+      ? `Estado guardado: ${orderStatusLabel(orderRecord)}. Nada nuevo se guarda hasta que lo autorices.`
+      : "Sin registro operativo.";
+    $("check-summary").textContent = checkSummary(orderRecord);
+    return;
+  }
+  $("doc-status").textContent = orderStatusLabel(orderRecord);
+  const evidence = asList(orderRecord.evidence).join(" · ");
+  fillDefinition($("doc-fields"), [
+    ["Folio", orderRecord.work_order_id],
+    ["Técnico", session?.work_order?.assigned_technician || "Sin datos"],
+    ["Equipo", session?.asset ? `${session.asset.manufacturer} ${session.asset.model}` : "Sin datos"],
+    ["Reporte", customerLines(session?.work_order || {}).join(" ") || "Sin datos"],
+    ["Evidencia", evidence || "Sin datos"],
+    ["Diagnóstico", orderRecord.probable_or_confirmed_cause || "Sin datos"],
+    ["Acción recomendada", orderRecord.recommended_action || "Sin datos"],
+    ["Acción realizada", orderRecord.action_completed ? orderRecord.action || orderRecord.recommended_action || "Sin datos" : "Pendiente"],
+    ["Refacciones", asList(orderRecord.parts_required).join(", ") || "Sin datos"],
+    ["Pruebas", checkSummary(orderRecord)],
+    ["Seguimiento", orderRecord.follow_up || "Sin datos"],
+  ]);
+}
+
+function fillDraft(record) {
+  $("save-cause").value = record?.probable_or_confirmed_cause || "";
+  $("save-evidence").value = asList(record?.evidence).join("\n");
+  $("save-recommended").value = record?.recommended_action || "";
+  $("save-performed").value = record?.action_completed ? record?.action || "" : "";
+  $("save-parts").value = asList(record?.parts_required).join(", ");
+  $("save-follow").value = record?.follow_up || "";
+  $("save-done").checked = record?.action_completed === true;
+  $("save-verified").checked = record?.restoration_verified === true;
+  $("save-auth").checked = false;
+}
+
+function applyRecord(record, reveal) {
+  orderRecord = record;
+  renderHeader();
+  renderOrder();
+  syncVoiceVisibility();
+  if (reveal && isDocumented(record)) selectTab("order");
+}
+
+function selectTab(name) {
+  if (!["diagnosis", "log", "order"].includes(name)) return;
+  scrollMemory[currentTab] = $("workspace").scrollTop;
+  currentTab = name;
+  assetOpen = false;
+  const panels = {
+    diagnosis: $("panel-diagnosis"),
+    log: $("panel-log"),
+    order: $("panel-order"),
   };
+  Object.entries(panels).forEach(([key, panel]) => {
+    panel.hidden = key !== name;
+  });
+  $("panel-asset").hidden = true;
+  ["diagnosis", "log", "order"].forEach((key) => {
+    const tab = $(`tab-${key}`);
+    const selected = key === name;
+    tab.setAttribute("aria-selected", selected ? "true" : "false");
+    tab.tabIndex = selected ? 0 : -1;
+  });
+  $("workspace").scrollTop = scrollMemory[name] || 0;
+}
+
+function openAsset() {
+  if (WIDE.matches) {
+    $("asset-desktop-wrap").scrollIntoView({ block: "nearest" });
+    return;
+  }
+  scrollMemory[currentTab] = $("workspace").scrollTop;
+  assetOpen = true;
+  $("panel-diagnosis").hidden = true;
+  $("panel-log").hidden = true;
+  $("panel-order").hidden = true;
+  $("panel-asset").hidden = false;
+  $("workspace").scrollTop = 0;
+}
+
+function closeAsset() {
+  assetOpen = false;
+  selectTab(currentTab);
+}
+
+async function ensureBaseline(existing) {
+  const workOrder = session.work_order;
+  const controller = session.controller || {};
+  const events = [];
+  const lines = customerLines(workOrder);
+  if (lines.length) {
+    events.push({
+      id: `reporte:${workOrder.work_order_id}`,
+      at: workOrder.opened_at,
+      source: "cliente",
+      type: "reporte",
+      description: `Reporte inicial: ${lines.join(" ")}`,
+      status: "registrado",
+    });
+  }
+  if (workOrder.work_order_id !== "WO-8841" && workOrder.technician_observation) {
+    events.push({
+      id: `hallazgo:${workOrder.work_order_id}`,
+      at: workOrder.opened_at,
+      source: "tecnico",
+      type: "hallazgo",
+      description: textOf(workOrder.technician_observation),
+      status: "registrado",
+    });
+  }
+  const measured = controller.updated_at || "sin-hora";
+  const telemetryId = `telemetria:${workOrder.work_order_id}:${measured}`;
+  events.push({
+    id: telemetryId,
+    at: controller.updated_at,
+    source: "controlador",
+    type: "telemetria",
+    description: controllerSummary(controller),
+    status: "registrado",
+  });
+  seenController.add(controllerKey(controller));
+  const known = new Set((existing || []).map((event) => event.id));
+  const missing = events.filter((event) => !known.has(event.id));
+  if (missing.length) await persistEvents(missing);
+  else renderLog(existing || []);
+}
+
+function controllerKey(controller) {
+  return [
+    controller.current_temperature_c,
+    controller.setpoint_c,
+    controller.compressor_state,
+    controller.evaporator_fan_state,
+    controller.condenser_fan_state,
+    controller.defrost_state,
+    controller.monitoring_alert,
+    controller.oem_alarm_code,
+  ].join("|");
+}
+
+function controllerSummary(controller) {
+  const current = formatTemp(controller.current_temperature_c);
+  const setpoint = formatTemp(controller.setpoint_c);
+  const alert = controller.monitoring_alert === "HIGH_TEMP"
+    ? "Alerta de monitoreo HIGH_TEMP."
+    : controller.monitoring_alert
+      ? `Alerta de monitoreo ${controller.monitoring_alert}.`
+      : "Sin alerta de monitoreo.";
+  const oem = controller.oem_alarm_code
+    ? `Alarma del fabricante ${controller.oem_alarm_code}.`
+    : "Sin alarma del fabricante.";
+  return [
+    current && setpoint ? `Temperatura ${current} °C, objetivo ${setpoint} °C.` : "Temperatura sin datos.",
+    alert,
+    `Compresor: ${machineState(controller.compressor_state)}.`,
+    `Ventiladores del evaporador: ${machineState(controller.evaporator_fan_state)}.`,
+    `Deshielo: ${machineState(controller.defrost_state)}.`,
+    oem,
+  ].join(" ");
+}
+
+async function rememberToolResult(name, payload, failed) {
+  if (failed) {
+    await persistEvents([
+      {
+        id: `error:${name}`,
+        source: "asistente",
+        type: "error",
+        description: "No se pudo completar una consulta de la visita.",
+        status: "error",
+      },
+    ]);
+    return;
+  }
+  if (name === "get_controller_status" && payload) {
+    const key = controllerKey(payload);
+    if (seenController.has(key)) return;
+    seenController.add(key);
+    await persistEvents([
+      {
+        id: `telemetria:${workOrderId()}:${eventKey(key)}`,
+        source: "controlador",
+        type: "telemetria",
+        description: controllerSummary(payload),
+        status: "registrado",
+      },
+    ]);
+    return;
+  }
+  if (name === "get_temperature_history") {
+    await persistEvents([
+      {
+        id: `consulta:temperatura:${workOrderId()}`,
+        source: "asistente",
+        type: "consulta",
+        description: "Se consultó el historial de temperatura. Los puntos no se copian a esta bitácora.",
+        status: "consultado",
+      },
+    ]);
+    return;
+  }
+  if (name === "get_service_history") {
+    await persistEvents([
+      {
+        id: `consulta:historial:${workOrderId()}`,
+        source: "asistente",
+        type: "consulta",
+        description: "Se consultó el historial de servicio. Las visitas anteriores no forman parte de esta visita.",
+        status: "consultado",
+      },
+    ]);
+    return;
+  }
+  if (name === "check_parts_inventory") {
+    const items = Array.isArray(payload) ? payload : [];
+    const description = items.length
+      ? items.slice(0, 3).map((item) => `${item.part_number}: ${item.stock} en ${item.location}.`).join(" ")
+      : "No hay refacciones coincidentes en el inventario de ejemplo.";
+    await persistEvents([
+      {
+        id: `repuesto:${eventKey(items.map((item) => item.part_number).join(","))}`,
+        source: "asistente",
+        type: "repuesto",
+        description,
+        status: "consultado",
+      },
+    ]);
+    return;
+  }
+  if (name === "retrieve_knowledge") {
+    const hits = Array.isArray(payload) ? payload : [];
+    const top = hits[0];
+    await persistEvents([
+      {
+        id: top ? `fuente:${eventKey(top.document)}:${eventKey(top.section)}` : "fuente:vacia",
+        source: "asistente",
+        type: "consulta",
+        description: top ? `Fuente consultada: ${top.document} / ${top.section}.` : "No hubo una fuente aprobada para esa consulta.",
+        status: "consultado",
+      },
+    ]);
+    return;
+  }
+  if (name === "create_or_update_work_order") {
+    await acceptWrite(payload);
+    return;
+  }
+  if (name === "escalate_to_expert") {
+    await acceptEscalation(payload);
+  }
+}
+
+async function acceptWrite(payload) {
+  const id = payload?.work_order_id || workOrderId();
+  const confirmed = (await fetchRecord(id)) || (payload?.work_order_id === id && payload?.status ? payload : null);
+  if (!confirmed) {
+    $("save-message").textContent = "No se pudo confirmar si la orden se guardó.";
+    return false;
+  }
+  applyRecord(confirmed, true);
+  await persistEvents([
+    {
+      id: `orden:${confirmed.status}:${confirmed.action_completed}:${confirmed.restoration_verified}:${eventKey(confirmed.probable_or_confirmed_cause || "")}`,
+      source: "asistente",
+      type: "orden",
+      description: `La orden quedó como ${orderStatusLabel(confirmed)}.`,
+      status: "guardado",
+    },
+  ]);
+  $("save-message").textContent = "";
+  return true;
+}
+
+async function acceptEscalation(payload) {
+  const id = workOrderId();
+  const confirmed = await fetchRecord(id);
+  const packageId = payload?.escalation_id || "sin folio";
+  const escalated = confirmed?.status === "escalated";
+  if (confirmed) applyRecord(confirmed, true);
+  await persistEvents([
+    {
+      id: `apoyo:${packageId}`,
+      source: "asistente",
+      type: "apoyo",
+      description: escalated
+        ? `Se preparó el paquete ${packageId} y la orden quedó escalada. No consta que un especialista haya sido contactado.`
+        : `Se preparó el paquete ${packageId}, pero la orden no quedó marcada como escalada. No consta que un especialista haya sido contactado.`,
+      status: escalated ? "escalada" : "preparado",
+    },
+  ]);
+  return escalated;
 }
 
 async function invokeTool(name, args = {}) {
@@ -161,11 +802,10 @@ async function invokeTool(name, args = {}) {
         outcome,
         elapsed_ms: Math.round(performance.now() - started),
       });
+      await rememberToolResult(name, null, true);
       throw err;
     }
-    if (WRITE_TOOLS.has(name)) {
-      addReading(`${name}: ok`);
-    }
+    await rememberToolResult(name, payload, false);
     return payload;
   } catch (caught) {
     if (caught.name === "AbortError") {
@@ -224,16 +864,39 @@ const clientTools = {
   create_or_update_work_order: (args) => invokeTool("create_or_update_work_order", args),
   escalate_to_expert: (args) => invokeTool("escalate_to_expert", args),
   set_diagnostic_step: async ({ step }) => {
-    $("step").textContent = step;
+    const text = String(step || "").trim();
+    if (!text) return { ok: true };
+    currentStep = text;
+    $("step").textContent = text;
+    await persistEvents([
+      {
+        id: `paso:${eventKey(text)}`,
+        source: "asistente",
+        type: "paso",
+        description: text,
+        status: "indicado",
+      },
+    ]);
     return { ok: true };
   },
   record_reading: async ({ label, value }) => {
-    addReading(`${label}: ${value}`);
+    const name = String(label || "").trim();
+    const reading = String(value || "").trim();
+    if (!name || !reading) return { ok: false };
+    await persistEvents([
+      {
+        id: `lectura:${eventKey(name)}:${eventKey(reading)}`,
+        source: "tecnico",
+        type: "lectura",
+        description: `${name}: ${reading}`,
+        status: "registrado",
+      },
+    ]);
     return { ok: true };
   },
 };
 
-async function endVoice(statusText = "Sesión terminada") {
+async function endVoice(statusText = "La voz terminó.") {
   userEnded = true;
   startGeneration += 1;
   starting = false;
@@ -244,30 +907,32 @@ async function endVoice(statusText = "Sesión terminada") {
       /* already closed */
     }
   }
-  if (conversationId) {
-    await logEvent("ended");
-  }
+  if (conversationId) await logEvent("ended");
   conversation = null;
   setConversationId(null);
-  setCallState("disconnected", statusText);
+  if (isDocumented(orderRecord)) {
+    voiceRetired = true;
+    setCallState("disconnected", "La orden ya está documentada.");
+    selectTab("order");
+  } else {
+    setCallState("disconnected", statusText);
+    selectTab("order");
+    $("order-hint").textContent = "La voz terminó y la orden aún no está documentada. Revisa la información antes de guardar.";
+    $("order-form").hidden = false;
+  }
 }
 
 async function startVoice() {
   if (starting || callState !== "disconnected") return;
-
   const remaining = remainingChars();
   if (typeof remaining === "number" && remaining < 200) {
-    setCallState(
-      "disconnected",
-      `Cupo de voz agotado (${remaining} de ${session.voice.usage.character_limit} caracteres). ElevenLabs no puede iniciar la sesión. Usa la prueba por texto o sube de plan.`,
-    );
+    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar los manuales por texto.");
     return;
   }
-
   starting = true;
   userEnded = false;
   const generation = ++startGeneration;
-  setCallState("connecting", "Pidiendo micrófono y signed URL…");
+  setCallState("connecting", "Conectando…");
   try {
     try {
       const preview = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -277,27 +942,21 @@ async function startVoice() {
       return;
     }
     if (generation !== startGeneration) return;
-
     const signedTimeout = withTimeout(20000);
     let signedResponse;
     try {
-      signedResponse = await fetch("/api/elevenlabs/signed-url", {
-        signal: signedTimeout.signal,
-      });
+      signedResponse = await fetch("/api/elevenlabs/signed-url", { signal: signedTimeout.signal });
     } catch (error) {
-      if (error.name === "AbortError") {
-        throw new Error("timeout al pedir la signed URL");
-      }
+      if (error.name === "AbortError") throw new Error("La conexión tardó demasiado.");
       throw error;
     } finally {
       signedTimeout.cancel();
     }
     const signedBody = await signedResponse.json().catch(() => ({}));
     if (!signedResponse.ok || !signedBody.signed_url) {
-      throw new Error(errorMessage(signedBody.detail) || `HTTP ${signedResponse.status}`);
+      throw new Error(errorMessage(signedBody.detail) || "No se pudo preparar la voz.");
     }
     if (generation !== startGeneration) return;
-
     conversation = await Conversation.startSession({
       signedUrl: signedBody.signed_url,
       connectionType: "websocket",
@@ -313,18 +972,17 @@ async function startVoice() {
         if (generation !== startGeneration) return;
         const status = typeof event === "string" ? event : event?.status;
         if (status === "connected") {
-          setCallState("listening", "Conectado. Habla cuando quieras.");
+          hasConnected = true;
+          setCallState("listening", "Escuchando");
         }
         if (status === "disconnected") {
-          const id =
-            conversationId ||
-            (typeof conversation?.getId === "function" ? conversation.getId() : null);
+          const id = conversationId || (typeof conversation?.getId === "function" ? conversation.getId() : null);
           conversation = null;
           if (userEnded) {
-            setCallState("disconnected", "Sesión terminada");
+            setCallState("disconnected", "La voz terminó.");
             return;
           }
-          setCallState("disconnected", "ElevenLabs cerró la sesión. Consultando el motivo…");
+          setCallState("disconnected", "La sesión de voz terminó.");
           explainDisconnect(id);
         }
       },
@@ -338,15 +996,14 @@ async function startVoice() {
         if (generation !== startGeneration || userEnded) return;
         const reason = errorMessage(details);
         if (reason && reason !== "Error de voz" && reason !== "{}") {
-          $("voice-status").textContent = `ElevenLabs: ${reason}`;
+          $("voice-status").textContent = "La sesión de voz terminó.";
         }
       },
-      onError: (error) => {
+      onError: () => {
         if (generation !== startGeneration) return;
-        $("voice-status").textContent = `ElevenLabs: ${errorMessage(error)}`;
+        $("voice-status").textContent = "La asistencia por voz encontró un problema.";
       },
     });
-
     if (generation !== startGeneration) {
       try {
         await conversation.endSession();
@@ -356,7 +1013,6 @@ async function startVoice() {
       conversation = null;
       return;
     }
-
     const id =
       (typeof conversation.getId === "function" && conversation.getId()) ||
       conversation.conversationId ||
@@ -364,133 +1020,168 @@ async function startVoice() {
       null;
     setConversationId(id);
     await logEvent("started", { conversation_id: id });
-    if (callState === "connecting") {
-      setCallState("listening", "Conectado. Habla cuando quieras.");
-    }
+    if (callState === "connecting") setCallState("listening", "Escuchando");
   } catch (error) {
     if (generation !== startGeneration) return;
     conversation = null;
     setConversationId(null);
-    setCallState(
-      "disconnected",
-      `ElevenLabs no pudo iniciar la sesión: ${errorMessage(error)}`,
-    );
+    setCallState("disconnected", `ElevenLabs no pudo iniciar la sesión: ${errorMessage(error)}`);
   } finally {
     if (generation === startGeneration) starting = false;
   }
 }
 
-function displayState(value) {
-  if (!value) return "—";
-  const labels = {
-    running: "Running",
-    on: "Running",
-    off: "Off",
-    idle: "Idle",
+async function confirmSupport(event) {
+  event.preventDefault();
+  if (supportPending) return;
+  const reason = $("escalate-reason").value.trim();
+  if (!reason) {
+    $("escalate-error").textContent = "Escribe el motivo antes de preparar el paquete.";
+    return;
+  }
+  supportPending = true;
+  $("escalate-confirm").disabled = true;
+  $("escalate-error").textContent = "";
+  try {
+    const report = customerLines(session?.work_order || {}).join(" ");
+    await invokeTool("escalate_to_expert", {
+      work_order_id: session?.work_order?.work_order_id,
+      current_issue: report || reason,
+      uncertainty_reason: reason,
+      safety_related: false,
+    });
+    $("escalate-dialog").close();
+  } catch {
+    $("escalate-error").textContent = "No se pudo preparar el paquete. Puedes reintentar sin perder el motivo.";
+  } finally {
+    supportPending = false;
+    $("escalate-confirm").disabled = false;
+  }
+}
+
+async function saveDraft(event) {
+  event.preventDefault();
+  if (saving) return;
+  $("save-message").textContent = "";
+  if (!$("save-auth").checked) {
+    $("save-message").textContent = "Autoriza el guardado para continuar.";
+    return;
+  }
+  const cause = $("save-cause").value.trim();
+  const recommended = $("save-recommended").value.trim();
+  const performed = $("save-performed").value.trim();
+  const done = $("save-done").checked;
+  const verified = $("save-verified").checked;
+  let status = "in_progress";
+  if (cause && (recommended || performed)) status = "diagnosed_pending_action";
+  if (done && verified) status = "resolved";
+  const arguments_ = {
+    work_order_id: workOrderId(),
+    status,
+    probable_or_confirmed_cause: cause || undefined,
+    evidence: $("save-evidence").value.trim() || undefined,
+    recommended_action: recommended || undefined,
+    action: performed || undefined,
+    action_completed: done,
+    restoration_verified: verified,
+    parts_required: $("save-parts").value.trim() || undefined,
+    follow_up: $("save-follow").value.trim() || undefined,
   };
-  return labels[String(value).toLowerCase()] || value;
+  saving = true;
+  $("btn-save").disabled = true;
+  try {
+    await invokeTool("create_or_update_work_order", arguments_);
+    if (!isDocumented(orderRecord) && status !== "in_progress") {
+      $("save-message").textContent = "No se pudo confirmar si la orden se guardó.";
+    }
+  } catch (error) {
+    const timedOut = String(error?.message || "").includes("timeout");
+    if (timedOut) {
+      const confirmed = await fetchRecord(workOrderId());
+      if (confirmed && (confirmed.probable_or_confirmed_cause || "") === cause) {
+        await acceptWrite(confirmed);
+        return;
+      }
+      $("save-message").textContent = "No se pudo confirmar si la orden se guardó. Revisa la orden antes de reintentar.";
+      return;
+    }
+    $("save-message").textContent = "No se pudo guardar la orden";
+  } finally {
+    saving = false;
+    $("btn-save").disabled = false;
+  }
 }
 
 function render(data) {
   session = data;
-  $("wo-id").textContent = data.work_order.work_order_id;
-  $("priority-pill").textContent = `${(data.work_order.priority || "High").toUpperCase()} PRIORITY`;
-  $("customer-line").textContent = data.asset.customer;
-  $("site-line").textContent = data.asset.site;
-  $("wo-status").textContent = data.work_order.status || "";
-  $("asset-model").textContent = `${data.asset.manufacturer} ${data.asset.model}`;
-  $("asset-id").textContent = data.asset.asset_id;
-  $("asset-type").textContent =
-    data.asset.equipment_type || data.asset.equipment_family || "—";
-  $("asset-location").textContent = data.asset.area || "—";
-  $("asset-controller").textContent = data.asset.controller || "Electronic controller";
-  $("st-compressor").textContent = displayState(data.controller.compressor_state);
-  $("st-evap").textContent = displayState(data.controller.evaporator_fan_state);
-  $("alert-line").textContent = data.controller.monitoring_alert || "None";
-  $("oem-alarm").textContent = data.controller.oem_alarm_code || "None reported";
-  $("temp-now").textContent =
-    data.controller.current_temperature_c == null
-      ? "—"
-      : `${data.controller.current_temperature_c.toFixed(1)} °C`;
-  $("temp-set").textContent =
-    data.controller.setpoint_c == null ? "—" : `${data.controller.setpoint_c.toFixed(1)} °C`;
-  $("observation").textContent = data.work_order.technician_observation || "—";
-  $("tech-line").textContent = `Técnico: ${data.work_order.assigned_technician || "—"}`;
-
-  const usage = data.voice?.usage;
-  if (usage?.remaining != null) {
-    $("quota-line").textContent =
-      `Cupo de voz ElevenLabs: ${usage.remaining} / ${usage.character_limit} caracteres restantes (plan ${usage.tier}).`;
-  }
-  if (typeof usage?.remaining === "number" && usage.remaining < 200) {
-    setCallState(
-      "disconnected",
-      "El cupo gratis de voz está agotado. Start no va a mantener una conversación. Usa la prueba por texto.",
-    );
-  } else if (data.voice.configured) {
-    setCallState("disconnected", "Listo. Pulsa Start y permite el micrófono.");
+  renderHeader();
+  renderAsset();
+  renderReport();
+  renderTelemetry();
+  renderPrior();
+  renderOrder();
+  if (typeof data.voice?.usage?.remaining === "number" && data.voice.usage.remaining < 200) {
+    setCallState("disconnected", "El cupo de voz se agotó. Puedes consultar los manuales por texto.");
+  } else if (data.voice?.configured) {
+    setCallState("disconnected", "Listo para iniciar la asistencia por voz.");
   } else {
-    setCallState(
-      "disconnected",
-      "Falta ELEVENLABS_AGENT_ID. Corre scripts/provision_elevenlabs_agent.py",
-    );
+    setCallState("disconnected", "La asistencia por voz no está disponible en este equipo.");
   }
 }
 
-$("orb").addEventListener("click", () => {
-  if (callState === "disconnected") startVoice();
-});
+$("tab-diagnosis").addEventListener("click", () => selectTab("diagnosis"));
+$("tab-log").addEventListener("click", () => selectTab("log"));
+$("tab-order").addEventListener("click", () => selectTab("order"));
+$("equip-open").addEventListener("click", openAsset);
+$("asset-back").addEventListener("click", closeAsset);
 $("btn-start").addEventListener("click", () => startVoice());
 $("btn-end").addEventListener("click", () => endVoice());
-
-$("btn-escalate").addEventListener("click", async () => {
-  try {
-    const pack = await invokeTool("escalate_to_expert", {
-      work_order_id: session?.work_order?.work_order_id,
-      current_issue: "Technician pressed escalate",
-      uncertainty_reason: "Manual escalate from console",
-    });
-    $("step").textContent = `Escalado ${pack.escalation_id}`;
-  } catch (error) {
-    $("step").textContent = errorMessage(error);
-  }
+$("btn-escalate").addEventListener("click", () => {
+  if (supportPending) return;
+  $("escalate-folio").textContent = workOrderId() || "Sin datos";
+  $("escalate-error").textContent = "";
+  $("escalate-dialog").showModal();
 });
-
-$("btn-resolve").addEventListener("click", async () => {
-  try {
-    await invokeTool("create_or_update_work_order", {
-      work_order_id: session?.work_order?.work_order_id,
-      status: "resolved",
-      action_completed: true,
-      restoration_verified: true,
-      summary: "Technician marked resolved from console after verifying the corrective action.",
-    });
-    $("step").textContent = "Orden actualizada — resuelto";
-  } catch (error) {
-    $("step").textContent = errorMessage(error);
-  }
+$("escalate-cancel").addEventListener("click", () => $("escalate-dialog").close());
+$("escalate-form").addEventListener("submit", confirmSupport);
+$("btn-revise").addEventListener("click", () => {
+  fillDraft(orderRecord);
+  $("order-form").hidden = false;
+  $("save-message").textContent = "";
 });
-
+$("order-form").addEventListener("submit", saveDraft);
 $("probe-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const text = $("probe-input").value.trim();
   if (!text) return;
-  $("probe-reply").textContent = "Consultando fuentes aprobadas…";
-  const response = await fetch("/api/probe", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
-  const payload = await response.json();
-  $("probe-reply").textContent = payload.reply || payload.detail || "Sin respuesta";
+  $("probe-reply").textContent = "Consultando fuentes…";
+  try {
+    const response = await fetch("/api/probe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const payload = await response.json();
+    $("probe-reply").textContent = payload.reply || "Sin respuesta de las fuentes.";
+  } catch {
+    $("probe-reply").textContent = "No se pudo consultar las fuentes.";
+  }
 });
 
 fetch("/api/session")
-  .then((res) => {
-    if (!res.ok) throw new Error("No se pudo cargar /api/session");
-    return res.json();
+  .then(async (response) => {
+    if (!response.ok) throw new Error("load");
+    const data = await response.json();
+    const id = data?.work_order?.work_order_id;
+    const record = id ? await fetchRecord(id) : null;
+    if (record) orderRecord = record;
+    render(data);
+    fillDraft(orderRecord);
+    const logResponse = await fetch(`/api/work-orders/${encodeURIComponent(id)}/log`);
+    const logBody = logResponse.ok ? await logResponse.json() : { events: [] };
+    await ensureBaseline(logBody.events || []);
+    if (isDocumented(orderRecord)) selectTab("order");
   })
-  .then(render)
-  .catch((error) => {
-    setCallState("disconnected", error.message);
+  .catch(() => {
+    setCallState("disconnected", "No se pudo cargar la orden.");
   });

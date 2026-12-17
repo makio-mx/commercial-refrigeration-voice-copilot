@@ -84,6 +84,55 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+class VisitEventIn(BaseModel):
+    id: str
+    at: str | None = None
+    source: str
+    type: str
+    description: str
+    status: str
+
+
+class VisitLogWrite(BaseModel):
+    events: list[VisitEventIn] = Field(default_factory=list)
+
+
+def _known_work_order(work_order_id: str) -> bool:
+    if store.find_work_order(work_order_id):
+        return True
+    return work_order_id in store.load_work_orders()
+
+
+@app.get("/api/work-orders/{work_order_id}")
+def operational_work_order(work_order_id: str) -> dict[str, Any]:
+    record = store.load_work_orders().get(work_order_id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Sin registro operativo")
+    return record
+
+
+@app.get("/api/work-orders/{work_order_id}/log")
+def visit_log(work_order_id: str) -> dict[str, Any]:
+    if not _known_work_order(work_order_id):
+        raise HTTPException(status_code=404, detail="Orden no encontrada")
+    events = store.load_visit_log().get(work_order_id, [])
+    return {"work_order_id": work_order_id, "events": events}
+
+
+@app.post("/api/work-orders/{work_order_id}/log")
+def append_visit_log(work_order_id: str, payload: VisitLogWrite) -> dict[str, Any]:
+    if not _known_work_order(work_order_id):
+        raise HTTPException(status_code=404, detail="Orden no encontrada")
+    try:
+        events = store.append_visit_events(
+            work_order_id,
+            [item.model_dump() for item in payload.events],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"work_order_id": work_order_id, "events": events}
+
+
 @app.get("/api/session")
 def session(work_order_id: str | None = None) -> SessionResponse:
     wo_id = work_order_id or settings.demo_work_order_id
