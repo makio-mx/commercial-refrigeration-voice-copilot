@@ -6,7 +6,9 @@ This repository is a working local demo. A public live demo is not available. It
 
 ## Demonstration
 
-Video walkthrough: _to be added._
+**[▶ Watch the video walkthrough on Loom](https://www.loom.com/share/086c20307fd548ffb939c2ef71deb2b9)**
+
+Recorded demonstration of the voice copilot using simulated service data.
 
 Spoken demo line: “El compresor está corriendo, los ventiladores del evaporador también, y el evaporador está muy congelado.”
 
