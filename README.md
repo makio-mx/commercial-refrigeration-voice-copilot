@@ -12,8 +12,6 @@ Recorded demonstration (7:35) of the voice copilot using simulated service data.
 
 [Jump to the live voice troubleshooting demo (2:45)](https://www.loom.com/share/086c20307fd548ffb939c2ef71deb2b9?t=165).
 
-Spoken demo line: “El compresor está corriendo, los ventiladores del evaporador también, y el evaporador está muy congelado.”
-
 ## Business problem
 
 Technicians diagnose urgent refrigeration failures with their hands on the equipment. Junior technicians call senior experts with incomplete context. The work-order writeup happens later, if it happens at all.
